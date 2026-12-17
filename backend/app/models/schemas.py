@@ -10,12 +10,12 @@ class UserRegister(BaseModel):
     name: str = Field(..., min_length=2, max_length=100)
     email: EmailStr
     phone: str = Field(..., min_length=10, max_length=15)
-    password: str = Field(..., min_length=6)
+    password: str = Field(..., min_length=6, max_length=72)
     preferred_language: str = Field("hi", pattern="^(hi|en)$")
     village: Optional[str] = None
     district: Optional[str] = "Indore"
     state: Optional[str] = "Madhya Pradesh"
-    land_area_acres: Optional[float] = 2.0
+    land_area_acres: Optional[float] = Field(default=2.0, gt=0, le=10000)
     soil_type: Optional[str] = "Black Soil (Regur)"
     irrigation_available: Optional[bool] = True
 
@@ -65,14 +65,14 @@ class PasswordChange(BaseModel):
 # ==============================================================================
 
 class FarmCreate(BaseModel):
-    name: str = Field(..., min_length=2, max_length=100, example="My Village Field")
-    location_village: str = Field(..., example="Sanwer")
-    location_district: str = Field(default="Indore", example="Indore")
-    location_state: str = Field(default="Madhya Pradesh", example="Madhya Pradesh")
-    total_land_area: float = Field(..., gt=0, example=3.5)
-    land_unit: str = Field(default="acre", example="acre")
-    soil_type: Optional[str] = Field(default="Deep Black Soil", example="Deep Black Soil")
-    irrigation_type: Optional[str] = Field(default="Tubewell / Drip", example="Tubewell")
+    name: str = Field(..., min_length=2, max_length=100)
+    location_village: str = Field(...)
+    location_district: str = Field(default="Indore")
+    location_state: str = Field(default="Madhya Pradesh")
+    total_land_area: float = Field(..., gt=0)
+    land_unit: str = Field(default="acre")
+    soil_type: Optional[str] = Field(default="Deep Black Soil")
+    irrigation_type: Optional[str] = Field(default="Tubewell / Drip")
     irrigation_available: bool = Field(default=True)
 
 class FarmUpdate(BaseModel):
@@ -111,9 +111,9 @@ class SoilProfileCreate(BaseModel):
     farm_id: str
     soil_type: str = "Black Cotton Soil"
     soil_ph: Optional[float] = Field(default=7.2, ge=4.0, le=10.0)
-    nitrogen: Optional[float] = Field(default=240.0, description="kg/ha")
-    phosphorus: Optional[float] = Field(default=18.0, description="kg/ha")
-    potassium: Optional[float] = Field(default=280.0, description="kg/ha")
+    nitrogen: Optional[float] = Field(default=240.0, ge=0, le=1000, description="kg/ha")
+    phosphorus: Optional[float] = Field(default=18.0, ge=0, le=200, description="kg/ha")
+    potassium: Optional[float] = Field(default=280.0, ge=0, le=1500, description="kg/ha")
     organic_carbon_percent: Optional[float] = Field(default=0.55)
     electrical_conductivity: Optional[float] = Field(default=0.45)
     notes: Optional[str] = None
@@ -139,12 +139,12 @@ class SoilProfileOut(BaseModel):
 
 class CropCreate(BaseModel):
     farm_id: str
-    crop_name: str = Field(..., example="Soybean") # Soybean, Wheat, Gram (Chana)
-    variety: Optional[str] = Field(default="JS 20-34", example="JS 20-34")
-    season: str = Field(..., example="Kharif") # Kharif, Rabi, Zaid
+    crop_name: str = Field(...) # Soybean, Wheat, Gram (Chana)
+    variety: Optional[str] = Field(default="JS 20-34")
+    season: str = Field(...) # Kharif, Rabi, Zaid
     sowing_date: Optional[datetime] = None
-    area_allocated_acres: Optional[float] = 2.0
-    growth_stage: str = Field(default="vegetative", example="vegetative")
+    area_allocated_acres: Optional[float] = Field(default=1.0, gt=0)
+    growth_stage: str = Field(default="vegetative")
     notes: Optional[str] = None
 
 class CropUpdate(BaseModel):

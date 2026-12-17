@@ -20,7 +20,7 @@ echo.
 echo ===============================================================================
 echo  🚀 KrishiMitra AI is launching!
 echo  • Web Application: http://localhost:5173
-echo  • API Documentation: http://localhost:8000/docs
+echo  • API Documentation: http://localhost:8000/api/docs
 echo ===============================================================================
 echo.
 pause

@@ -4,63 +4,163 @@
       "id": "soybean_yellowing",
       "crop": "Soybean",
       "category": "pest_disease",
-      "keywords": ["पीलापन", "पीली", "yellowing", "yellow", "whitefly", "सफेद मक्खी", "ymv", "mosaic", "सोयाबीन"],
+      "keywords": [
+        "पीलापन",
+        "पीली",
+        "yellowing",
+        "yellow",
+        "whitefly",
+        "सफेद मक्खी",
+        "ymv",
+        "mosaic",
+        "सोयाबीन"
+      ],
       "title_hi": "सोयाबीन में पत्तियों का पीलापन (पीला मोज़ेक वायरस या नाइट्रोजन कमी)",
       "title_en": "Soybean Leaf Yellowing (Yellow Mosaic Virus vs Nitrogen Deficiency)",
       "content_hi": "सोयाबीन में पीलापन दो मुख्य कारणों से होता है:\n1. पीला मोज़ेक वायरस (YMV): यह सफेद मक्खी (Whitefly) द्वारा फैलता है। पत्तियां हरी-पीली चितकबरी हो जाती हैं।\nउपचार: सफेद मक्खी के नियंत्रण हेतु थायोमेथोक्सम 25% WG (Thiamethoxam) 40 ग्राम प्रति एकड़ या एसिटामिप्रिड 20% SP 50 ग्राम/एकड़ का छिड़काव करें। साथ में नीम तेल (Neem Oil 1500 ppm) 500 मिली/एकड़ मिलाएं।\n2. पोषण कमी (नाइट्रो / गंधक): यदि निचली पत्तियां समान रूप से हल्की पीली हों, तो यह सल्फर या नाइट्रोजन की कमी है। 19:19:19 घुलनशील खाद 1 किलो प्रति एकड़ 150 लीटर पानी में मिलाकर छिड़कें।",
       "content_en": "Yellowing in soybean typically occurs due to two reasons:\n1. Yellow Mosaic Virus (YMV): Transmitted by whitefly (Bemisia tabaci). Leaves show alternating yellow and green patches.\nTreatment: Spray Thiamethoxam 25% WG @ 40g/acre or Acetamiprid 20% SP @ 50g/acre mixed in 150L water. Add Neem oil (1500 ppm) @ 500ml/acre for natural whitefly repellent.\n2. Nutrient Deficiency: If lower leaves uniformly turn light yellow, it indicates sulfur or nitrogen deficiency. Foliar spray of NPK 19:19:19 @ 1kg/acre resolves the deficiency rapidly.",
-      "dos_hi": ["सफेद मक्खी दिखते ही तत्काल छिड़काव करें", "खेत में पीले चिपचिपे कार्ड (Yellow Sticky Traps) 10-12 प्रति एकड़ लगाएं"],
-      "donts_hi": ["रोगग्रस्त पौधों के बीज दोबारा न बोएं", "पानी का भराव न होने दें"],
-      "kvk_recommendation": "KVK Indore / ICAR-IISR Indore SOP 2024"
+      "dos_hi": [
+        "सफेद मक्खी दिखते ही तत्काल छिड़काव करें",
+        "खेत में पीले चिपचिपे कार्ड (Yellow Sticky Traps) 10-12 प्रति एकड़ लगाएं"
+      ],
+      "donts_hi": [
+        "रोगग्रस्त पौधों के बीज दोबारा न बोएं",
+        "पानी का भराव न होने दें"
+      ],
+      "kvk_recommendation": "KVK Indore / ICAR-IISR Indore SOP 2024",
+      "dos_en": [
+        "Spray as soon as whitefly appears",
+        "Put up 10-12 yellow sticky traps per acre"
+      ],
+      "donts_en": [
+        "Do not save seed from diseased plants",
+        "Do not let water stand in the field"
+      ]
     },
     {
       "id": "soybean_weed_pest",
       "crop": "Soybean",
       "category": "weed_management",
-      "keywords": ["खरपतवार", "घास", "weed", "इमाजेथापायर", "imazethapyr", "चक्रीय कीट", "girdle beetle"],
+      "keywords": [
+        "खरपतवार",
+        "घास",
+        "weed",
+        "इमाजेथापायर",
+        "imazethapyr",
+        "चक्रीय कीट",
+        "girdle beetle"
+      ],
       "title_hi": "सोयाबीन खरपतवार एवं चक्र भृंग (गर्डल बीटल) नियंत्रण",
       "title_en": "Soybean Weed Management & Girdle Beetle Control",
       "content_hi": "1. खरपतवार प्रबंधन: बोवनी के 15-20 दिन बाद जब खरपतवार 2-3 पत्ती अवस्था में हों, इमाजेथापायर 10% SL (Imazethapyr) 400 मिली प्रति एकड़ 150 लीटर पानी में फ्लैट फैन नोजल से छिड़कें।\n2. चक्र भृंग (Girdle Beetle): तने पर छल्ले बनाकर अंडा देती है, जिससे तना सूख जाता है। रोकथाम हेतु ट्राइजोफॉस 40% EC 300 मिली/एकड़ या क्लोरेंट्रानिलिप्रोल 18.5% SC (Coragen) 60 मिली प्रति एकड़ 150 लीटर पानी में छिड़कें।",
       "content_en": "1. Weed Control: Apply Imazethapyr 10% SL @ 400ml/acre in 150L water at 15-20 days after sowing when weeds are at 2-3 leaf stage.\n2. Girdle Beetle: Beetle cuts ring around stems causing branch wilting. Spray Triazophos 40% EC @ 300ml/acre or Chlorantraniliprole 18.5% SC @ 60ml/acre.",
-      "dos_hi": ["नमी होने पर ही खरपतवारनाशी छिड़कें", "दवा नापने के लिए हमेशा सही मापनी का प्रयोग करें"],
-      "donts_hi": ["सूखी मिट्टी में खरपतवारनाशी का छिड़काव न करें"],
-      "kvk_recommendation": "ICAR-IISR Indore Weed Protocol"
+      "dos_hi": [
+        "नमी होने पर ही खरपतवारनाशी छिड़कें",
+        "दवा नापने के लिए हमेशा सही मापनी का प्रयोग करें"
+      ],
+      "donts_hi": [
+        "सूखी मिट्टी में खरपतवारनाशी का छिड़काव न करें"
+      ],
+      "kvk_recommendation": "ICAR-IISR Indore Weed Protocol",
+      "dos_en": [
+        "Spray herbicide only when the soil is moist",
+        "Always measure the dose with a proper measure"
+      ],
+      "donts_en": [
+        "Do not spray herbicide on dry soil"
+      ]
     },
     {
       "id": "wheat_irrigation_schedule",
       "crop": "Wheat",
       "category": "irrigation",
-      "keywords": ["गेहूं", "सिंचाई", "irrigation", "पानी", "wheat", "क्रिकेट", "cri", "फुटाव", "कल्ले"],
+      "keywords": [
+        "गेहूं",
+        "सिंचाई",
+        "irrigation",
+        "पानी",
+        "wheat",
+        "cri",
+        "फुटाव",
+        "कल्ले"
+      ],
       "title_hi": "गेहूं में 6 महत्वपूर्ण सिंचाइयों का सही समय (क्रांतिक अवस्थाएं)",
       "title_en": "Wheat 6 Critical Irrigation Stages Schedule",
       "content_hi": "मध्य प्रदेश में गेहूं की अधिकतम पैदावार (20-25 क्विंटल/एकड़) हेतु सिंचाई का वैज्ञानिक चक्र:\n1. पहली सिंचाई (CRI - ताज जड़ अवस्था): बोवनी के 20-25 दिन बाद। यह सबसे जरूरी सिंचाई है, इसी से कल्ले निकलते हैं।\n2. दूसरी सिंचाई (फुटाव अवस्था/Tillering): 40-45 दिन बाद।\n3. तीसरी सिंचाई (गांठे बनने पर/Late Jointing): 60-65 दिन बाद।\n4. चौथी सिंचाई (बालियां निकलने पर/Flowering): 80-85 दिन बाद।\n5. पांचवीं सिंचाई (दूधिया अवस्था/Milking): 100-105 दिन बाद।\n6. छठी सिंचाई (दाना सख्त होने पर/Dough stage): 115-120 दिन बाद।\nयदि पानी सीमित है (केवल 2 सिंचाई उपलब्ध हैं), तो 21वें दिन और 80वें दिन अवश्य पानी दें।",
       "content_en": "Scientific irrigation schedule for high-yield wheat (20-25 q/acre) in MP:\n1. 1st Irrigation (Crown Root Initiation - CRI): 20-25 days after sowing (Most critical).\n2. 2nd Irrigation (Tillering stage): 40-45 days.\n3. 3rd Irrigation (Late jointing stage): 60-65 days.\n4. 4th Irrigation (Flowering/Heading stage): 80-85 days.\n5. 5th Irrigation (Milking stage): 100-105 days.\n6. 6th Irrigation (Dough stage): 115-120 days.\nIf only 2 irrigations are available: Irrigate at 21 days (CRI) and 80 days (Flowering).",
-      "dos_hi": ["पहली सिंचाई बोवनी के 20-25 दिन में ताज जड़ निकलने पर अवश्य दें", "पहली सिंचाई के बाद 25-30 किलो यूरिया प्रति एकड़ दें"],
-      "donts_hi": ["तेज हवा चलने पर गेहूं में पानी न दें, फसल गिर सकती है"],
-      "kvk_recommendation": "JNKVV Jabalpur & RVSKVV Gwalior Wheat Package"
+      "dos_hi": [
+        "पहली सिंचाई बोवनी के 20-25 दिन में ताज जड़ निकलने पर अवश्य दें",
+        "पहली सिंचाई के बाद 25-30 किलो यूरिया प्रति एकड़ दें"
+      ],
+      "donts_hi": [
+        "तेज हवा चलने पर गेहूं में पानी न दें, फसल गिर सकती है"
+      ],
+      "kvk_recommendation": "JNKVV Jabalpur & RVSKVV Gwalior Wheat Package",
+      "dos_en": [
+        "Give the first irrigation 20-25 days after sowing, at crown root initiation",
+        "Top-dress 25-30 kg urea per acre after the first irrigation"
+      ],
+      "donts_en": [
+        "Do not irrigate wheat in strong wind, as the crop can fall over"
+      ]
     },
     {
       "id": "wheat_rust_management",
       "crop": "Wheat",
       "category": "disease",
-      "keywords": ["गेहूं गेरुआ", "रतुआ", "rust", "brown rust", "yellow rust", "फंगस", "पत्तियां लाल"],
+      "keywords": [
+        "गेहूं गेरुआ",
+        "रतुआ",
+        "rust",
+        "brown rust",
+        "yellow rust",
+        "फंगस",
+        "पत्तियां लाल"
+      ],
       "title_hi": "गेहूं का भूरा व पीला रतुआ (गेरुआ / Rust) रोकथाम",
       "title_en": "Wheat Brown and Stripe Rust Management",
       "content_hi": "गेहूं में पत्तियों पर भूरे या पीले रंग के पाउडर जैसे दाने दिखना गेरुआ रोग का लक्षण है। यह पैदावार में 30-50% तक नुकसान कर सकता है।\nउपचार:\n1. प्रोपिकोनाजोल 25% EC (Propiconazole - Tilt) 200 मिली प्रति एकड़ 150-200 लीटर पानी में घोलकर छिड़कें।\n2. यदि प्रकोप अधिक हो तो 15 दिन बाद टेबुकोनाजोल 25.9% EC (Folicur) 200 मिली/एकड़ का दूसरा छिड़काव करें।\n3. प्रतिरोधी किस्में लगाएं जैसे GW 322, GW 273, HI 8759 (पूसा तेजस)।",
       "content_en": "Wheat rust manifests as brown/orange or yellow pustules on leaf surface, reducing yield by up to 50%.\nTreatment:\n1. Spray Propiconazole 25% EC @ 200ml/acre in 150-200 liters of water at the first sign of pustules.\n2. In severe infestations, follow with Tebuconazole 25.9% EC @ 200ml/acre after 15 days.\n3. Grow rust-resistant varieties such as GW 322, GW 273, HI 8759.",
-      "dos_hi": ["सुबह ओस सूखने के बाद ही छिड़काव करें", "पत्तियों के दोनों तरफ दवा का छिड़काव सुनिश्चित करें"],
-      "donts_hi": ["नाइट्रोजन युक्त यूरिया का अत्यधिक प्रयोग न करें, इससे रोग बढ़ता है"],
-      "kvk_recommendation": "Directorate of Wheat Development, Govt of India"
+      "dos_hi": [
+        "सुबह ओस सूखने के बाद ही छिड़काव करें",
+        "पत्तियों के दोनों तरफ दवा का छिड़काव सुनिश्चित करें"
+      ],
+      "donts_hi": [
+        "नाइट्रोजन युक्त यूरिया का अत्यधिक प्रयोग न करें, इससे रोग बढ़ता है"
+      ],
+      "kvk_recommendation": "Directorate of Wheat Development, Govt of India",
+      "dos_en": [
+        "Spray in the morning after the dew has dried",
+        "Cover both sides of the leaves"
+      ],
+      "donts_en": [
+        "Do not overuse urea, because extra nitrogen makes rust worse"
+      ]
     },
     {
       "id": "gram_pod_borer",
       "crop": "Gram",
       "category": "pest",
-      "keywords": ["चना", "चने", "इल्ली", "इल्लियां", "इल्लियों", "घाटी छेदक", "फली छेदक", "pod borer", "chana", "chickpea", "helicoverpa", "सूंडी", "कीड़ा", "इलाज"],
+      "keywords": [
+        "चना",
+        "चने",
+        "इल्ली",
+        "इल्लियां",
+        "इल्लियों",
+        "घाटी छेदक",
+        "फली छेदक",
+        "pod borer",
+        "chana",
+        "chickpea",
+        "helicoverpa",
+        "सूंडी",
+        "कीड़ा",
+        "इलाज"
+      ],
       "title_hi": "चना में घाटी छेदक (फली छेदक इल्ली - Helicoverpa) का वैज्ञानिक उपचार",
       "title_en": "Chickpea Pod Borer (Helicoverpa armigera) IPM Treatment Strategy",
-      "content_hi": "🌾 **फसल पहचान:** चना (Chickpea/Gram)\n🐛 **कीट पहचान:** घाटी छेदक / फली छेदक इल्ली (Helicoverpa armigera - Pod Borer)। यह इल्ली चने की पत्तियों, फूलों और फलियों में गोल छेद करके अंदर घुसकर दाने को खा जाती है।\n\n📌 **एकीकृत नियंत्रण उपाय (KVK एवं ICAR संस्तुति):**\n\n1. **जैविक व यांत्रिक नियंत्रण (Organic IPM):**\n   - खेत में 20 'T' आकार की लकड़ी की खूंटियां (Bird Perches) प्रति एकड़ लगाएं ताकि पक्षी बैठकर इल्लियों को खा सकें।\n   - खेत में 5 फेरोमोन ट्रैप (Pheromone Traps - Helilure) प्रति एकड़ लगाएं जिससे नर पतंगों की संख्या नियंत्रित हो सके।\n   - 5% नीम बीज अर्क (NSKE) या नीम तेल (1500 ppm) 500 मिली प्रति एकड़ 150 लीटर पानी में छिड़कें।\n\n2. **रासायनिक उपचार (Chemical Treatment - प्रमाणित मात्रा प्रति एकड़):**\n   - **शुरुआती अवस्था (फूल व छोटी इल्ली 1 सेमी से कम):** एमामेक्टिन बेंजोएट 5% SG (Emamectin Benzoate) 80 से 100 ग्राम प्रति एकड़ 150 लीटर पानी में घोलकर छिड़कें।\n   - **गंभीर प्रकोप अवस्था (बड़ी इल्लियां दिखने पर):** क्लोरेंट्रानिलिप्रोल 18.5% SC (Coragen) 60 मिली प्रति एकड़ 150 लीटर पानी में या फ्लुबेंडियामाइड 39.35% SC 40 मिली प्रति एकड़ छिड़कें।\n\n📷 *विशेष सलाह:* यदि इल्ली का प्रकार (काली सूंडी या सेमीलूपर) स्पष्ट न हो या नुकसान का लक्षण अलग दिखे, तो कृपया 'रोग पहचान (Crop Doctor)' में पौधे या फली की साफ तस्वीर अपलोड करें ताकि सही पहचान की जा सके।",
-      "content_en": "🌾 Crop: Gram / Chickpea\n🐛 Pest: Helicoverpa armigera (Gram Pod Borer). Larvae bore round holes into developing pods and consume the seeds.\n\n📌 Verified ICAR/KVK Management Strategy:\n1. Cultural & Biological Control:\n   - Install 20 'T'-shaped bird perches per acre for natural bird predation.\n   - Set up 5 pheromone traps (Helilure) per acre to monitor and trap adult moths.\n   - Spray Neem Oil 1500 ppm @ 500ml/acre in 150L water.\n2. Chemical Control (Standard Recommended Doses per acre):\n   - Early Stage / Small Larvae: Emamectin Benzoate 5% SG @ 80-100g/acre in 150L water.\n   - Severe Infestation / Large Larvae: Chlorantraniliprole 18.5% SC @ 60ml/acre or Flubendiamide 39.35% SC @ 40ml/acre.\n\n📷 Note: If the pest appearance or damage symptoms are uncertain, please upload a clear photograph of the affected plant/pod to Crop Doctor for visual verification.",
+      "content_hi": "**फसल पहचान:** चना (Chickpea/Gram)\n**कीट पहचान:** घाटी छेदक / फली छेदक इल्ली (Helicoverpa armigera - Pod Borer)। यह इल्ली चने की पत्तियों, फूलों और फलियों में गोल छेद करके अंदर घुसकर दाने को खा जाती है।\n\n**एकीकृत नियंत्रण उपाय (KVK एवं ICAR संस्तुति):**\n\n1. **जैविक व यांत्रिक नियंत्रण (Organic IPM):**\n   - खेत में 20 'T' आकार की लकड़ी की खूंटियां (Bird Perches) प्रति एकड़ लगाएं ताकि पक्षी बैठकर इल्लियों को खा सकें।\n   - खेत में 5 फेरोमोन ट्रैप (Pheromone Traps - Helilure) प्रति एकड़ लगाएं जिससे नर पतंगों की संख्या नियंत्रित हो सके।\n   - 5% नीम बीज अर्क (NSKE) या नीम तेल (1500 ppm) 500 मिली प्रति एकड़ 150 लीटर पानी में छिड़कें।\n\n2. **रासायनिक उपचार (Chemical Treatment - प्रमाणित मात्रा प्रति एकड़):**\n   - **शुरुआती अवस्था (फूल व छोटी इल्ली 1 सेमी से कम):** एमामेक्टिन बेंजोएट 5% SG (Emamectin Benzoate) 80 से 100 ग्राम प्रति एकड़ 150 लीटर पानी में घोलकर छिड़कें।\n   - **गंभीर प्रकोप अवस्था (बड़ी इल्लियां दिखने पर):** क्लोरेंट्रानिलिप्रोल 18.5% SC (Coragen) 60 मिली प्रति एकड़ 150 लीटर पानी में या फ्लुबेंडियामाइड 39.35% SC 40 मिली प्रति एकड़ छिड़कें।\n\n*विशेष सलाह:* यदि इल्ली का प्रकार (काली सूंडी या सेमीलूपर) स्पष्ट न हो या नुकसान का लक्षण अलग दिखे, तो कृपया 'रोग पहचान (Crop Doctor)' में पौधे या फली की साफ तस्वीर अपलोड करें ताकि सही पहचान की जा सके।",
+      "content_en": "Crop: Gram / Chickpea\nPest: Helicoverpa armigera (Gram Pod Borer). Larvae bore round holes into developing pods and consume the seeds.\n\nVerified ICAR/KVK Management Strategy:\n1. Cultural & Biological Control:\n   - Install 20 'T'-shaped bird perches per acre for natural bird predation.\n   - Set up 5 pheromone traps (Helilure) per acre to monitor and trap adult moths.\n   - Spray Neem Oil 1500 ppm @ 500ml/acre in 150L water.\n2. Chemical Control (Standard Recommended Doses per acre):\n   - Early Stage / Small Larvae: Emamectin Benzoate 5% SG @ 80-100g/acre in 150L water.\n   - Severe Infestation / Large Larvae: Chlorantraniliprole 18.5% SC @ 60ml/acre or Flubendiamide 39.35% SC @ 40ml/acre.\n\nNote: If the pest appearance or damage symptoms are uncertain, please upload a clear photograph of the affected plant/pod to Crop Doctor for visual verification.",
       "dos_hi": [
         "फूल आने और छोटी फली बनते समय सुबह के समय खेत का नियमित निरीक्षण करें",
         "दवा का छिड़काव हमेशा 150 लीटर साफ पानी में फ्लैट फैन नोजल से करें",
@@ -71,33 +171,89 @@
         "तेज धूप या दोपहर के समय छिड़काव न करें",
         "मधुमक्खियों के सक्रिय परागण के समय अनावश्यक कीटनाशक न डालें"
       ],
-      "kvk_recommendation": "RVSKVV कृषि विज्ञान केंद्र (KVK) उज्जैन / देवास संस्तुति 2024"
+      "kvk_recommendation": "RVSKVV कृषि विज्ञान केंद्र (KVK) उज्जैन / देवास संस्तुति 2024",
+      "dos_en": [
+        "Check the field every morning during flowering and early pod set",
+        "Use 150 litres of clean water per acre with a flat fan nozzle",
+        "Spray after 4 pm, when the caterpillars are active"
+      ],
+      "donts_en": [
+        "Do not spray the same insecticide twice in a row, or pests build resistance",
+        "Do not spray in strong midday sun",
+        "Avoid insecticides while bees are pollinating"
+      ]
     },
     {
       "id": "soil_npk_fertilizer_balance",
       "crop": "General",
       "category": "soil_fertility",
-      "keywords": ["खाद", "यूरिया", "डीएपी", "npk", "fertilizer", "dap", "urea", "पोटाश", "जिंक", "zinc", "मिट्टी"],
+      "keywords": [
+        "खाद",
+        "यूरिया",
+        "डीएपी",
+        "npk",
+        "fertilizer",
+        "dap",
+        "urea",
+        "पोटाश",
+        "जिंक",
+        "zinc",
+        "मिट्टी"
+      ],
       "title_hi": "संतुलित खाद प्रबंधन: NPK, DAP, यूरिया और जिंक का सही अनुपात",
       "title_en": "Balanced Fertilizer Management: NPK, DAP, Urea & Zinc Ratio",
       "content_hi": "मध्य प्रदेश की काली मिट्टी (Black Soil) में संतुलित पोषण का सिद्धांत:\n1. आधारभूत अनुपात (General Ratio): अनाज फसलों (गेहूं) के लिए N:P:K = 4:2:1 (120:60:40 किग्रा/हेक्टेयर) तथा दलहन (चना, सोयाबीन) के लिए 1:2:1 (20:60:20 किग्रा/हेक्टेयर) उपयुक्त है। दलहन हवा से नाइट्रोजन स्वयं बनाती है, अतः यूरिया कम दें।\n2. जिंक की महत्ता: मध्य प्रदेश की 60% मिट्टी में जिंक की कमी है। बुवाई के समय 10 किग्रा जिंक सल्फेट 21% प्रति एकड़ दें (DAP के साथ मिलाकर न दें, अलग डालें)।\n3. पोटाश (MOP): दाने की चमक, वजन और रोग प्रतिरोधक क्षमता बढ़ाता है। 20-25 किग्रा म्यूरेट ऑफ पोटाश प्रति एकड़ अवश्य दें।",
       "content_en": "Balanced nutrition principles for MP black soils:\n1. NPK Ratios: Cereal crops (wheat) require 4:2:1 (120:60:40 kg/ha). Pulses (soybean, gram) need 1:2:1 (20:60:20 kg/ha) as they fix atmospheric nitrogen via root nodules.\n2. Zinc Application: 60% of MP soils are zinc deficient. Apply 10 kg Zinc Sulfate 21% per acre at sowing (do not mix directly with DAP; apply separately).\n3. Potash (MOP): Improves grain filling, luster, and resistance against drought and frost. Apply 20-25 kg MOP per acre.",
-      "dos_hi": ["मृदा परीक्षण रिपोर्ट (Soil Health Card) के अनुसार ही खाद दें", "डीएपी और जिंक को अलग-अलग समय पर डालें"],
-      "donts_hi": ["केवल यूरिया पर निर्भर न रहें, इससे पौधे कोमल होते हैं और कीट बढ़ते हैं"],
-      "kvk_recommendation": "MP Department of Farmer Welfare and Agriculture Development"
+      "dos_hi": [
+        "मृदा परीक्षण रिपोर्ट (Soil Health Card) के अनुसार ही खाद दें",
+        "डीएपी और जिंक को अलग-अलग समय पर डालें"
+      ],
+      "donts_hi": [
+        "केवल यूरिया पर निर्भर न रहें, इससे पौधे कोमल होते हैं और कीट बढ़ते हैं"
+      ],
+      "kvk_recommendation": "MP Department of Farmer Welfare and Agriculture Development",
+      "dos_en": [
+        "Follow your Soil Health Card when choosing doses",
+        "Apply DAP and zinc at different times"
+      ],
+      "donts_en": [
+        "Do not rely on urea alone; it makes plants soft and attracts pests"
+      ]
     },
     {
       "id": "govt_schemes_mp",
       "crop": "General",
       "category": "government_schemes",
-      "keywords": ["योजना", "pm kisan", "पीएम किसान", "कल्याण", "बीमा", "fasal bima", "pmfby", "kcc", "सब्सिडी"],
+      "keywords": [
+        "योजना",
+        "pm kisan",
+        "पीएम किसान",
+        "कल्याण",
+        "बीमा",
+        "fasal bima",
+        "pmfby",
+        "kcc",
+        "सब्सिडी"
+      ],
       "title_hi": "मध्य प्रदेश किसानों हेतु प्रमुख सरकारी योजनाएं एवं लाभ",
       "title_en": "Major Government Schemes for MP Farmers",
       "content_hi": "1. पीएम-किसान + मुख्यमंत्री किसान कल्याण योजना (MP):\n- कुल वार्षिक सहायता: ₹12,000 प्रति वर्ष (₹6,000 केंद्र सरकार 3 किश्तों में + ₹6,000 म.प्र. सरकार 3 किश्तों में সরাসরি बैंक खाते में)।\n2. प्रधानमंत्री फसल बीमा योजना (PMFBY):\n- खरीफ फसल (सोयाबीन) हेतु केवल 2% प्रीमियम, रबी फसल (गेहूं/चना) हेतु केवल 1.5% प्रीमियम।\n- सूखा, बाढ़, कीट प्रकोप या फसल कटाई के बाद 14 दिन तक होने वाले नुकसान पर 100% तक भरपाई। टोल फ्री नंबर 14447 पर 72 घंटे में शिकायत दर्ज करें।\n3. किसान क्रेडिट कार्ड (KCC):\n- 3 लाख रुपये तक का ऋण मात्र 4% वार्षिक ब्याज पर (समय पर भुगतान करने पर 3% केंद्र सरकार ब्याज छूट देती है)।",
       "content_en": "1. PM-KISAN + MP CM Kisan Kalyan Yojana:\n- Total ₹12,000/year (₹6,000 central + ₹6,000 MP state directly to farmer DBT accounts).\n2. Pradhan Mantri Fasal Bima Yojana (PMFBY):\n- Kharif (soybean) premium: 2%, Rabi (wheat/gram) premium: 1.5%.\n- Compensation for weather losses, pest outbreaks, and post-harvest damage within 14 days. File claim within 72 hours via helpline 14447.\n3. Kisan Credit Card (KCC):\n- Up to ₹3 lakh credit at 4% effective interest rate with timely repayment.",
-      "dos_hi": ["नुकसान होने के 72 घंटे के अंदर फसल बीमा टोल-फ्री 14447 पर सूचना दें", "केसीसी खाते का वार्षिक नवीनीकरण कराएं"],
-      "donts_hi": ["बिचौलियों को योजना आवेदन के लिए पैसे न दें"],
-      "kvk_recommendation": "Govt of Madhya Pradesh Agriculture Portal (mpkrishi.mp.gov.in)"
+      "dos_hi": [
+        "नुकसान होने के 72 घंटे के अंदर फसल बीमा टोल-फ्री 14447 पर सूचना दें",
+        "केसीसी खाते का वार्षिक नवीनीकरण कराएं"
+      ],
+      "donts_hi": [
+        "बिचौलियों को योजना आवेदन के लिए पैसे न दें"
+      ],
+      "kvk_recommendation": "Govt of Madhya Pradesh Agriculture Portal (mpkrishi.mp.gov.in)",
+      "dos_en": [
+        "Report crop loss to the insurance helpline 14447 within 72 hours",
+        "Renew your KCC account every year"
+      ],
+      "donts_en": [
+        "Do not pay middlemen to apply for schemes"
+      ]
     }
   ]
 }

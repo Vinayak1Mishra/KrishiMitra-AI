@@ -1,56 +1,29 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: [
-    "./index.html",
-    "./src/**/*.{js,ts,jsx,tsx}",
-  ],
+  content: ['./index.html', './src/**/*.{js,jsx}'],
   theme: {
     extend: {
       colors: {
-        forest: {
-          950: '#081C15',
-          900: '#1B4332',
-          800: '#2D6A4F',
-          700: '#40916C',
-          600: '#52B788',
-        },
-        leaf: {
-          500: '#52B788',
-          400: '#74C69D',
-          300: '#95D5B2',
-          200: '#D8F3DC',
-          100: '#EBF9EE',
-          50: '#F4FCF6',
-        },
-        cream: {
-          DEFAULT: '#FAF8F5',
-          50: '#FFFFFF',
-          100: '#FAF8F5',
-          200: '#F4F1EA',
-          300: '#ECE6DA',
-        },
-        earth: {
-          800: '#582F0E',
-          700: '#7F4F24',
-          600: '#936639',
-          500: '#A68A56',
-          400: '#B6AD90',
-        },
-        amberGold: {
-          500: '#D4A373',
-          400: '#E9C46A',
-          300: '#F4A261',
-        }
+        page: '#F4F8F3',
+        line: '#D7E0D5',
+        ink: { DEFAULT: '#1F2A22', soft: '#536057' },
+        leaf: { 50: '#EDF6EE', 100: '#DCEEDF', 300: '#9FCFAC', 500: '#2E8B57', 600: '#1E7A48', 700: '#17603A', 800: '#114A2C' },
+        // Black cotton soil (regur)
+        soil: { 300: '#B9A99D', 400: '#A08E81', 600: '#5E4B3F', 700: '#463830', 800: '#382C26', 900: '#2A211C' },
+        // Mustard flower
+        sarson: { 100: '#FFF1C4', 300: '#FFD95C', 400: '#F7BF1B', 700: '#7A5600' },
+        sky: { 100: '#E4F1F5', 200: '#CFE6EE', 700: '#1C5A75' },
+        alert: { 100: '#FBE6E2', 600: '#A93226' },
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+        sans: ['Mukta', 'Noto Sans Devanagari', 'system-ui', 'sans-serif'],
+        display: ['"Anek Devanagari Variable"', 'Mukta', 'system-ui', 'sans-serif'],
       },
-      boxShadow: {
-        'soft': '0 4px 20px -2px rgba(27, 67, 50, 0.06), 0 2px 6px -1px rgba(27, 67, 50, 0.04)',
-        'soft-lg': '0 10px 30px -4px rgba(27, 67, 50, 0.1), 0 4px 10px -2px rgba(27, 67, 50, 0.05)',
-        'glow': '0 0 25px rgba(82, 183, 136, 0.35)',
-      }
+      fontSize: {
+        sm: ['0.9375rem', '1.5'],
+        base: ['1.0625rem', '1.6'],
+      },
     },
   },
   plugins: [],
-}
+};

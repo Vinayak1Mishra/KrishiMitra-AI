@@ -2,7 +2,8 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, status
 from bson import ObjectId
 
-from app.core.database import get_database
+from app.core.config import IS_SERVERLESS
+from app.core.database import DEMO_USER_ID, database, get_database
 from app.core.security import hash_password, verify_password, create_access_token, get_current_user
 from app.models.schemas import (
     UserRegister, UserLogin, TokenResponse, UserOut, UserUpdate, PasswordChange, MessageResponse
@@ -13,6 +14,12 @@ router = APIRouter(prefix="/auth", tags=["Authentication & Farmer Profile"])
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
 async def register_farmer(user_data: UserRegister, db = Depends(get_database)):
     """Register a new farmer account and initialize Personal Farm Memory."""
+    if IS_SERVERLESS and database.is_fallback:
+        # Without MongoDB the account would vanish as soon as this instance stops.
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="New accounts are off on this demo site. Please use the demo farm instead."
+        )
     # Check if email exists
     existing_email = await db.users.find_one({"email": user_data.email.lower()})
     if existing_email:
@@ -63,28 +70,13 @@ async def register_farmer(user_data: UserRegister, db = Depends(get_database)):
         "location_state": user_data.state or "Madhya Pradesh",
         "total_land_area": user_data.land_area_acres or 2.0,
         "land_unit": "acre",
-        "soil_type": user_data.soil_type or "Deep Black Soil (Regur)",
+        "soil_type": user_data.soil_type or "Deep Black Cotton Soil",
         "irrigation_type": "Tubewell",
         "irrigation_available": user_data.irrigation_available if user_data.irrigation_available is not None else True,
         "created_at": now,
         "updated_at": now
     }
-    farm_res = await db.farms.insert_one(default_farm)
-
-    # Create default crop cycle (e.g. Soybean for Kharif or Wheat for Rabi)
-    await db.crops.insert_one({
-        "user_id": user_id,
-        "farm_id": str(farm_res.inserted_id),
-        "crop_name": "Soybean",
-        "variety": "JS 20-34",
-        "season": "Kharif",
-        "sowing_date": now,
-        "area_allocated_acres": user_data.land_area_acres or 2.0,
-        "growth_stage": "vegetative",
-        "notes": "Primary crop under regular observation.",
-        "created_at": now,
-        "updated_at": now
-    })
+    await db.farms.insert_one(default_farm)
 
     # Generate JWT Token
     access_token = create_access_token(data={"sub": user_id, "role": "farmer"})
@@ -154,6 +146,18 @@ async def login_farmer(login_data: UserLogin, db = Depends(get_database)):
         user=user_out
     )
 
+@router.post("/demo", response_model=TokenResponse)
+async def login_demo_farmer(db = Depends(get_database)):
+    """One-click sign-in to the shared demo farm."""
+    user = await db.users.find_one({"_id": DEMO_USER_ID})
+    if not user:
+        raise HTTPException(status_code=404, detail="The demo farm is not available.")
+    user["id"] = str(user["_id"])
+    return TokenResponse(
+        access_token=create_access_token(data={"sub": user["id"], "role": "farmer"}),
+        user=UserOut(**{k: v for k, v in user.items() if k in UserOut.model_fields}),
+    )
+
 @router.get("/me", response_model=UserOut)
 async def get_my_profile(current_user: dict = Depends(get_current_user)):
     """Retrieve authenticated farmer's profile."""
@@ -181,7 +185,7 @@ async def update_my_profile(
 ):
     """Update profile and farm preference details."""
     user_id = current_user["id"]
-    update_fields = {k: v for k, v in update_data.dict().items() if v is not None}
+    update_fields = {k: v for k, v in update_data.model_dump().items() if v is not None}
     update_fields["updated_at"] = datetime.utcnow()
 
     # Query with ObjectId or string

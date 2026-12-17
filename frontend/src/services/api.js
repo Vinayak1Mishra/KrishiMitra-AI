@@ -1,192 +1,106 @@
-const API_BASE = '/api';
+import { storage } from '../lib/storage.js';
 
-// Token Management
-export const getToken = () => localStorage.getItem('krishimitra_token');
-export const setToken = (token) => localStorage.setItem('krishimitra_token', token);
-export const removeToken = () => localStorage.removeItem('krishimitra_token');
+// Same domain by default. Set VITE_API_URL only if the backend is hosted somewhere else.
+const API_BASE = `${import.meta.env.VITE_API_URL || ''}/api`;
+const TOKEN = 'krishimitra_token';
 
-export const getUser = () => {
-  const u = localStorage.getItem('krishimitra_user');
-  return u ? JSON.parse(u) : null;
+export const session = {
+  token: () => storage.get(TOKEN),
+  save: (token) => storage.set(TOKEN, token),
+  clear: () => storage.remove(TOKEN),
 };
-export const setUser = (user) => localStorage.setItem('krishimitra_user', JSON.stringify(user));
-export const removeUser = () => localStorage.removeItem('krishimitra_user');
 
-async function request(endpoint, options = {}) {
-  const token = getToken();
-  const headers = {
-    'Content-Type': 'application/json',
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    ...(options.headers || {}),
-  };
+const say = (hi, en) => (document.documentElement.lang === 'en' ? en : hi);
 
-  const response = await fetch(`${API_BASE}${endpoint}`, {
-    ...options,
-    headers,
-  });
+// Errors a farmer can meet, in Hindi. Anything else shows the server's own message.
+const HINDI = {
+  'Incorrect email or password.': 'ईमेल या पासवर्ड सही नहीं है।',
+  'A farmer account with this email already exists.': 'इस ईमेल से खाता पहले से बना है। लॉग इन करें।',
+  'A farmer account with this phone number already exists.': 'इस मोबाइल नंबर से खाता पहले से बना है।',
+  'New accounts are off on this demo site. Please use the demo farm instead.': 'इस डेमो साइट पर नए खाते बंद हैं। कृपया डेमो खेत खोलें।',
+  'Please upload a JPG, PNG or WebP photo.': 'JPG, PNG या WebP फोटो चुनें।',
+  'This photo could not be opened. Choose a JPG, PNG or WebP photo.': 'यह फोटो खुल नहीं रही है। JPG, PNG या WebP फोटो चुनें।',
+};
 
-  const data = await response.json().catch(() => null);
-
-  if (!response.ok) {
-    const errorMsg = data?.detail || data?.message || 'Server request failed';
-    throw new Error(errorMsg);
+function errorText(status, data) {
+  const detail = data?.detail;
+  if (Array.isArray(detail)) {
+    const field = detail[0]?.loc?.at(-1);
+    return say(`"${field}" की जानकारी जांचें और फिर भेजें।`, `Check "${field}": ${detail[0]?.msg}.`);
   }
+  if (typeof detail === 'string') return say(HINDI[detail] || detail, detail);
+  if (status === 413) return say('फोटो बहुत बड़ी है। छोटी फोटो चुनें।', 'The photo is too large. Choose a smaller one.');
+  return say('सर्वर से जवाब नहीं मिला। थोड़ी देर में फिर कोशिश करें।', 'The server did not respond. Try again in a moment.');
+}
 
+async function call(path, { method = 'GET', body, as = 'json' } = {}) {
+  const token = session.token();
+  const isForm = body instanceof FormData;
+  let res;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      method,
+      headers: {
+        ...(body && !isForm ? { 'Content-Type': 'application/json' } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: body && !isForm ? JSON.stringify(body) : body,
+    });
+  } catch {
+    throw Object.assign(new Error(say('इंटरनेट जांचें और फिर कोशिश करें।', 'Check your internet connection and try again.')), { status: 0 });
+  }
+  if (res.ok && as === 'blob') return res.blob();
+  const data = await res.json().catch(() => null);
+  if (!res.ok || data === null) throw Object.assign(new Error(errorText(res.status, data)), { status: res.status });
   return data;
 }
 
+const query = (params) => new URLSearchParams(params).toString();
+
+function photoForm(file, cropHint) {
+  const form = new FormData();
+  form.append('file', file, 'photo.jpg');
+  form.append('crop_hint', cropHint);
+  return form;
+}
+
 export const api = {
-  // Health
-  getHealth: () => request('/health'),
+  // Account
+  login: (data) => call('/auth/login', { method: 'POST', body: data }),
+  loginDemo: () => call('/auth/demo', { method: 'POST' }),
+  register: (data) => call('/auth/register', { method: 'POST', body: data }),
+  getProfile: () => call('/auth/me'),
 
-  // Auth
-  register: async (userData) => {
-    const res = await request('/auth/register', {
-      method: 'POST',
-      body: JSON.stringify(userData),
-    });
-    if (res?.access_token) {
-      setToken(res.access_token);
-      setUser(res.user);
-    }
-    return res;
-  },
+  // Farm
+  getFarms: () => call('/farms'),
+  createFarm: (data) => call('/farms', { method: 'POST', body: data }),
+  updateFarm: (id, data) => call(`/farms/${id}`, { method: 'PUT', body: data }),
+  getSoil: (id) => call(`/farms/${id}/soil-profile`).catch((e) => { if (e.status === 404) return null; throw e; }),
+  saveSoil: (id, data) => call(`/farms/${id}/soil-profile`, { method: 'POST', body: { farm_id: id, ...data } }),
+  getCrops: (id) => call(`/farms/${id}/crops`),
+  addCrop: (id, data) => call(`/farms/${id}/crops`, { method: 'POST', body: { farm_id: id, ...data } }),
+  deleteCrop: (id) => call(`/farms/crops/${id}`, { method: 'DELETE' }),
 
-  login: async (credentials) => {
-    const res = await request('/auth/login', {
-      method: 'POST',
-      body: JSON.stringify(credentials),
-    });
-    if (res?.access_token) {
-      setToken(res.access_token);
-      setUser(res.user);
-    }
-    return res;
-  },
+  // Advice
+  recommendCrops: (data) => call('/crops/recommend', { method: 'POST', body: data }),
+  predictYield: (data) => call('/yield/predict', { method: 'POST', body: data }),
+  getMandiPrices: () => call('/mandi/prices'),
+  getMandiTrends: (crop, days = 15) => call(`/mandi/trends?${query({ crop, days })}`),
+  getWeather: (city) => call(`/weather/forecast?${query({ city })}`),
 
-  getProfile: () => request('/auth/me'),
+  // Photos
+  analyzeLeaf: (file, crop) => call('/disease/analyze', { method: 'POST', body: photoForm(file, crop) }),
+  getLeafHistory: () => call('/disease/history'),
+  countProduce: (file, crop) => call('/produce/detect', { method: 'POST', body: photoForm(file, crop) }),
+  leafReport: (result, lang) => call(`/reports/diagnosis/pdf?lang=${lang}`, { method: 'POST', body: result, as: 'blob' }),
 
-  updateProfile: async (userData) => {
-    const res = await request('/auth/me', {
-      method: 'PUT',
-      body: JSON.stringify(userData),
-    });
-    if (res) {
-      setUser(res);
-    }
-    return res;
-  },
+  // Assistant
+  sendChatMessage: (message, lang, sessionId) => call('/assistant/chat', { method: 'POST', body: { message, lang, session_id: sessionId } }),
+  getChatHistory: (sessionId) => call(`/assistant/history?${query({ session_id: sessionId })}`),
+  clearChatHistory: (sessionId) => call(`/assistant/history?${query({ session_id: sessionId })}`, { method: 'DELETE' }),
+  simulateWhatsApp: (message) => call('/whatsapp/simulate', { method: 'POST', body: { message } }),
 
-  logout: () => {
-    removeToken();
-    removeUser();
-  },
-
-  // Farm Memory
-  getFarms: () => request('/farms'),
-  createFarm: (farmData) => request('/farms', { method: 'POST', body: JSON.stringify(farmData) }),
-  getFarm: (farmId) => request(`/farms/${farmId}`),
-  updateFarm: (farmId, data) => request(`/farms/${farmId}`, { method: 'PUT', body: JSON.stringify(data) }),
-
-  // Soil Profiles
-  getSoilProfile: (farmId) => request(`/farms/${farmId}/soil-profile`),
-  saveSoilProfile: (farmId, data) => request(`/farms/${farmId}/soil-profile`, { method: 'POST', body: JSON.stringify(data) }),
-
-  // Crop Cycles
-  getCrops: (farmId) => request(`/farms/${farmId}/crops`),
-  addCrop: (farmId, cropData) => request(`/farms/${farmId}/crops`, { method: 'POST', body: JSON.stringify(cropData) }),
-  deleteCrop: (cropId) => request(`/farms/crops/${cropId}`, { method: 'DELETE' }),
-
-  // ML Crop Recommendation
-  recommendCrops: (inputData) => request('/crops/recommend', { method: 'POST', body: JSON.stringify(inputData) }),
-  getCropModelInfo: () => request('/crops/model-info'),
-
-  // Crop Doctor AI (Disease Detection)
-  analyzeDiseaseImage: async (file, cropHint = null) => {
-    const token = getToken();
-    const formData = new FormData();
-    formData.append('file', file);
-    if (cropHint) formData.append('crop_hint', cropHint);
-
-    const headers = {
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    };
-
-    const res = await fetch(`${API_BASE}/disease/analyze`, {
-      method: 'POST',
-      headers,
-      body: formData,
-    });
-
-    const data = await res.json().catch(() => null);
-    if (!res.ok) {
-      throw new Error(data?.detail || 'Disease analysis request failed');
-    }
-    return data;
-  },
-
-  getDiagnosisHistory: () => request('/disease/history'),
-  getSupportedDiseaseClasses: () => request('/disease/classes'),
-
-  // Phase 5: AI Farming Assistant (RAG + Farm Memory)
-  sendChatMessage: (message, lang = 'hi', sessionId = 'default-session', farmId = null) =>
-    request('/assistant/chat', {
-      method: 'POST',
-      body: JSON.stringify({ message, lang, session_id: sessionId, farm_id: farmId }),
-    }),
-  getChatHistory: (sessionId = 'default-session') =>
-    request(`/assistant/history?session_id=${encodeURIComponent(sessionId)}`),
-  clearChatHistory: (sessionId = 'default-session') =>
-    request(`/assistant/history?session_id=${encodeURIComponent(sessionId)}`, {
-      method: 'DELETE',
-    }),
-  getSuggestedPrompts: () => request('/assistant/suggested-prompts'),
-
-  // Phase 7: Action Reports & PDF Downloads
-  getDiagnosisReportPdfUrl: (diagnosisId) => `${API_BASE}/reports/diagnosis/${diagnosisId}/pdf`,
-  getSampleReportPdfUrl: () => `${API_BASE}/reports/sample/pdf`,
-
-  // Phase 8: Yield Predictor, Mandi Rates & Weather
-  predictYield: (data) => request('/yield/predict', { method: 'POST', body: JSON.stringify(data) }),
-  getMandiPrices: (crop = null, district = null) => {
-    const params = new URLSearchParams();
-    if (crop) params.append('crop', crop);
-    if (district) params.append('district', district);
-    const qs = params.toString();
-    return request(`/mandi/prices${qs ? `?${qs}` : ''}`);
-  },
-  getMandiTrends: (crop = 'Soybean', days = 15) =>
-    request(`/mandi/trends?crop=${encodeURIComponent(crop)}&days=${days}`),
-  getWeatherForecast: (city = 'Indore') =>
-    request(`/weather/forecast?city=${encodeURIComponent(city)}`),
-
-  // Phase 9: Meta WhatsApp Cloud API & Simulator
-  simulateWhatsApp: (phoneNumber, message) =>
-    request('/whatsapp/simulate', {
-      method: 'POST',
-      body: JSON.stringify({ phone_number: phoneNumber, message }),
-    }),
-  getWhatsAppStatus: () => request('/whatsapp/status'),
-
-  // Phase 10: Admin Dashboard & Telemetry
-  getAdminStats: () => request('/admin/stats'),
-  getRecentAdminDiagnoses: (limit = 15) => request(`/admin/recent-diagnoses?limit=${limit}`),
-
-  // Phase 11: Produce & Fruit Detection (YOLOv8 Engine)
-  detectProduce: async (formData) => {
-    const token = getToken();
-    const headers = token ? { Authorization: `Bearer ${token}` } : {};
-    const res = await fetch(`${API_BASE}/produce/detect`, {
-      method: 'POST',
-      headers,
-      body: formData,
-    });
-    const data = await res.json().catch(() => null);
-    if (!res.ok) {
-      throw new Error(data?.detail || data?.message || 'Produce detection failed');
-    }
-    return data;
-  },
-  getSupportedProduce: () => request('/produce/supported-crops'),
-  getSampleProduce: () => request('/produce/sample'),
+  // System
+  getStats: () => call('/admin/stats'),
+  getRecentChecks: () => call('/admin/recent-diagnoses?limit=10'),
 };

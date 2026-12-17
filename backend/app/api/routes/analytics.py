@@ -21,7 +21,7 @@ class YieldPredictRequest(BaseModel):
     phosphorus: float = Field(default=22.0, description="Soil Phosphorus (kg/ha)")
     potassium: float = Field(default=310.0, description="Soil Potassium (kg/ha)")
     soil_ph: float = Field(default=7.3, description="Soil pH value")
-    land_area_acres: float = Field(default=4.5, description="Cultivated land area in acres")
+    land_area_acres: float = Field(default=4.5, gt=0, le=10000, description="Cultivated land area in acres")
     rainfall_mm: float = Field(default=850.0, description="Seasonal rainfall in mm")
 
 
@@ -29,7 +29,7 @@ class YieldPredictRequest(BaseModel):
 def predict_crop_yield(req: YieldPredictRequest):
     """
     Predicts expected crop yield in quintals per acre and total projected revenue
-    using trained Random Forest ML Regressor (R2: 0.964).
+    with a Random Forest regressor trained on simulated field data.
     """
     result = yield_predictor.predict(
         crop=req.crop,
@@ -51,32 +51,27 @@ def get_mandi_prices(
     district: Optional[str] = Query(default=None, description="Filter by MP district")
 ):
     """
-    Fetches live / AGMARKNET aligned APMC Mandi rates for major Madhya Pradesh markets.
+    Sample mandi prices for Madhya Pradesh, compared with the official support price (MSP).
     """
     prices = mandi_service.get_prices(crop=crop, district=district)
-    return {"count": len(prices), "prices": prices}
+    return {"count": len(prices), "is_sample": True, "prices": prices}
 
 
 @router.get("/mandi/trends")
 def get_mandi_price_trends(
     crop: str = Query(default="Soybean", description="Crop name for historical chart"),
-    days: int = Query(default=15, le=30, description="Number of historical days")
+    days: int = Query(default=15, ge=2, le=30, description="Number of historical days")
 ):
     """
     Returns time-series price data for Recharts line chart visualization.
     """
     trends = mandi_service.get_history(crop=crop, days=days)
-    return {"crop": crop, "days": days, "trends": trends}
+    return {"crop": crop, "days": days, "is_sample": True, "trends": trends}
 
 
 @router.get("/weather/forecast")
 async def get_weather_forecast(
-    city: str = Query(default="Indore", description="Target city or district in MP"),
-    lat: float = Query(default=22.7196, description="Latitude"),
-    lon: float = Query(default=75.8577, description="Longitude")
+    city: str = Query(default="Indore", description="District in Madhya Pradesh")
 ):
-    """
-    Returns 5-day weather forecast with dedicated agricultural spraying and irrigation advisory.
-    """
-    forecast = await weather_service.get_forecast(lat=lat, lon=lon, city=city)
-    return forecast
+    """Seven-day forecast from Open-Meteo, with spraying and irrigation advice."""
+    return await weather_service.get_forecast(city=city)

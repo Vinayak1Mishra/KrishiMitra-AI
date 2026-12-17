@@ -1,0 +1,14 @@
+.git
+**/node_modules
+**/__pycache__
+**/.env
+frontend/dist
+notebooks
+test_images
+*.md
+*.bat
+backend/tests
+backend/scripts
+backend/app/data
+backend/data/models/*.pkl
+backend/data/models/*.pt

@@ -2,7 +2,7 @@
 In-memory async fallback document store mimicking Motor's AsyncIOMotorDatabase
 so the KrishiMitra API works immediately out of the box even before local MongoDB is started.
 """
-import uuid
+import re
 from typing import Dict, Any, List, Optional
 from bson import ObjectId
 
@@ -88,6 +88,10 @@ class FallbackCollection:
                     return False
                 continue
             doc_val = doc.get(k)
+            if isinstance(v, dict) and "$regex" in v:
+                if not re.search(v["$regex"], str(doc_val or "")):
+                    return False
+                continue
             # handle ObjectId comparison
             if isinstance(v, ObjectId):
                 v = str(v)

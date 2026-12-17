@@ -1,46 +1,49 @@
+@import '@fontsource-variable/anek-devanagari/wdth.css';
+@import '@fontsource/mukta/400.css';
+@import '@fontsource/mukta/500.css';
+@import '@fontsource/mukta/600.css';
+@import '@fontsource/mukta/700.css';
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
-  body {
-    font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, sans-serif;
-    color: #1e293b;
-    background-color: #FAF8F5;
-  }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { @apply bg-page font-sans text-base text-ink antialiased; }
+  h1, h2, h3 { @apply font-display font-bold; font-stretch: 94%; text-wrap: balance; }
+  h1 { @apply text-[2rem] leading-[1.2] sm:text-[2.5rem]; }
+  h2 { @apply text-2xl leading-snug; }
+  h3 { @apply text-lg leading-snug; }
+  :focus-visible { outline: 3px solid #F7BF1B; outline-offset: 2px; }
+  .on-light :focus-visible, main :focus-visible { outline-color: #17603A; }
+  dialog::backdrop { background: rgb(42 33 28 / 0.6); }
 }
 
-/* Custom Soft Scrollbars */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-::-webkit-scrollbar-track {
-  background: #F4F1EA;
-}
-::-webkit-scrollbar-thumb {
-  background: #A68A56;
-  border-radius: 4px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #7F4F24;
-}
-
-/* Animation utilities */
-@keyframes float {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-8px); }
+@layer components {
+  .wrap { @apply mx-auto w-full max-w-6xl px-4 sm:px-6; }
+  .panel { @apply rounded-xl border border-line bg-white; }
+  .btn { @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg px-5 py-2 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-primary { @apply bg-leaf-700 text-white hover:bg-leaf-800; }
+  .btn-mustard { @apply bg-sarson-400 text-soil-900 hover:bg-sarson-300; }
+  .btn-outline { @apply border border-leaf-700/40 bg-white text-leaf-700 hover:border-leaf-700 hover:bg-leaf-50; }
+  .btn-quiet { @apply px-3 text-leaf-700 hover:bg-leaf-50; }
+  .icon-btn { @apply inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-leaf-50; }
+  .label { @apply mb-1 block text-sm font-semibold; }
+  .field { @apply min-h-[46px] w-full rounded-lg border border-[#B5C2B4] bg-white px-3 py-2 text-ink placeholder:text-ink-soft/70 focus:border-leaf-700 focus:outline-none focus:ring-2 focus:ring-leaf-700/25; }
+  .tabs { @apply flex gap-1 overflow-x-auto border-b border-line; scrollbar-width: none; }
+  .tab { @apply -mb-px flex min-h-[46px] shrink-0 items-center gap-2 whitespace-nowrap border-b-[3px] border-transparent px-4 font-semibold text-ink-soft hover:text-ink; }
+  .tab-on { @apply border-leaf-700 text-leaf-700; }
+  .num { font-variant-numeric: tabular-nums; }
 }
 
-@keyframes pulseGlow {
-  0%, 100% { box-shadow: 0 0 15px rgba(82, 183, 136, 0.3); }
-  50% { box-shadow: 0 0 30px rgba(82, 183, 136, 0.7); }
-}
+input[type='range'] { accent-color: #17603A; height: 28px; width: 100%; cursor: pointer; }
 
-.animate-float {
-  animation: float 4s ease-in-out infinite;
-}
+/* One moment of motion: the crop comes up when the scene first loads. */
+@keyframes sprout { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.sprout { transform-box: fill-box; transform-origin: bottom; animation: sprout 900ms cubic-bezier(.2,.8,.3,1) backwards; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin { animation: spin 900ms linear infinite; }
 
-.animate-glow {
-  animation: pulseGlow 2.5s infinite;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }

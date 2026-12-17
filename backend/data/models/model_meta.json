@@ -1,0 +1,54 @@
+{
+ "crop": {
+  "features": [
+   "N",
+   "P",
+   "K",
+   "temperature",
+   "humidity",
+   "ph",
+   "rainfall"
+  ],
+  "classes": [
+   "blackgram",
+   "chickpea",
+   "cotton",
+   "lentil",
+   "maize",
+   "mothbeans",
+   "mungbean",
+   "mustard",
+   "pigeonpeas",
+   "rice",
+   "soybean",
+   "wheat"
+  ],
+  "accuracy": 0.9513888888888888
+ },
+ "yield": {
+  "feature_cols": [
+   "nitrogen",
+   "phosphorus",
+   "potassium",
+   "soil_ph",
+   "rainfall_mm",
+   "crop_Corn",
+   "crop_Cotton",
+   "crop_Gram",
+   "crop_Mustard",
+   "crop_Soybean",
+   "crop_Wheat",
+   "soil_type_Alluvial Soil",
+   "soil_type_Deep Black Cotton Soil",
+   "soil_type_Medium Black Soil",
+   "soil_type_Red Loamy Soil",
+   "soil_type_Sandy Loam Soil",
+   "irrigation_type_Drip/Sprinkler Modern System",
+   "irrigation_type_Full Irrigation (Tubewell/Canal)",
+   "irrigation_type_Limited Irrigation (2-3 times)",
+   "irrigation_type_Rainfed Only (Barani)"
+  ],
+  "r2_score": 0.9688,
+  "mae": 0.75
+ }
+}

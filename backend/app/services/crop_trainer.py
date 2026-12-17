@@ -15,7 +15,7 @@ from sklearn.metrics import accuracy_score, classification_report
 import joblib
 
 # Paths
-MODELS_DIR = os.path.join(os.path.dirname(__file__), "..", "data", "models")
+MODELS_DIR = os.path.join(os.path.dirname(__file__), "..", "..", "data", "models")
 DATASETS_DIR = os.path.join(os.path.dirname(__file__), "..", "data", "datasets")
 os.makedirs(MODELS_DIR, exist_ok=True)
 os.makedirs(DATASETS_DIR, exist_ok=True)

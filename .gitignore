@@ -40,3 +40,7 @@ runs/
 wandb/
 
 !**/.env.example
+
+# Vercel
+.vercel
+.pytest_cache/

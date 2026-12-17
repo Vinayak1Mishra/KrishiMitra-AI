@@ -1,8 +1,6 @@
-import os
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 
 from app.core.config import settings
 from app.core.database import database
@@ -23,7 +21,7 @@ from app.models.schemas import HealthCheckResponse
 async def lifespan(app: FastAPI):
     """Manage application startup and shutdown events."""
     print("🌾 Starting KrishiMitra AI Backend Engine...")
-    await database.connect()
+    await database.ensure()
     yield
     print("🛑 Shutting down KrishiMitra AI Backend...")
     await database.disconnect()
@@ -32,7 +30,7 @@ app = FastAPI(
     title=settings.PROJECT_NAME,
     description=(
         "**KrishiMitra AI** - Your Personal AI Farming Companion.\n\n"
-        "Production-grade agricultural intelligence API empowering farmers with:\n"
+        "Agricultural advisory API for farmers:\n"
         "- 🔐 Secure Farmer Registration & JWT Authentication\n"
         "- 🌾 Personal Farm Memory (Land, Soil pH, NPK, Crop Cycles)\n"
         "- 🔍 AI Crop Disease Diagnostics (Crop Doctor)\n"
@@ -41,8 +39,9 @@ app = FastAPI(
         "- 📈 Smart Crop Recommendation (Random Forest ML) & Yield Predictor"
     ),
     version=settings.VERSION,
-    docs_url="/docs",
-    redoc_url="/redoc",
+    docs_url="/api/docs",
+    redoc_url=None,
+    openapi_url="/api/openapi.json",
     lifespan=lifespan
 )
 
@@ -55,9 +54,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Ensure upload directory exists and mount as static files
-os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
-app.mount("/uploads", StaticFiles(directory=settings.UPLOAD_DIR), name="uploads")
+@app.middleware("http")
+async def connect_database(request: Request, call_next):
+    """Serverless hosts may skip startup events, so connect on the first request too."""
+    await database.ensure()
+    return await call_next(request)
 
 # Mount API Routers
 app.include_router(auth_router, prefix="/api")
@@ -80,19 +81,19 @@ async def root():
         "tagline": settings.TAGLINE,
         "version": settings.VERSION,
         "status": "online",
-        "docs_url": "/docs",
+        "docs_url": "/api/docs",
         "health_check": "/api/health"
     }
 
 @app.get("/api/health", response_model=HealthCheckResponse, tags=["General"])
 async def health_check():
     """Verify system health and database connectivity."""
-    db_mode = "MongoDB Live" if database.is_connected else "In-Memory Document Fallback"
+    db_mode = "MongoDB" if database.is_connected else "In-memory (demo)"
     return HealthCheckResponse(
         status="healthy",
         app_name=settings.PROJECT_NAME,
         version=settings.VERSION,
-        database_connected=database.is_connected or database.is_fallback,
+        database_connected=database.is_connected,
         database_mode=db_mode,
         demo_mode=settings.DEMO_MODE
     )

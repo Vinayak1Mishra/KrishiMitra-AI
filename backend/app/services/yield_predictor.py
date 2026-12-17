@@ -3,51 +3,51 @@ KrishiMitra AI - Crop Yield Predictor Inference Service
 Evaluates agronomic parameters to project yield, total harvest, revenue, and limiting factors.
 """
 
-import os
-import joblib
+import json
 import logging
-import pandas as pd
-from typing import Dict, Any, Optional
+import os
+from typing import Any, Dict
+
+import numpy as np
+import onnxruntime as ort
+
+from app.core.config import MODELS_DIR
+from app.services.mandi_service import MSP
 
 logger = logging.getLogger(__name__)
 
-MODEL_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "data", "models", "yield_predict.pkl"))
+MODEL_PATH = os.path.join(MODELS_DIR, "yield_predict.onnx")
+META_PATH = os.path.join(MODELS_DIR, "model_meta.json")
 
-MSP_RATES = {
-    "Soybean": {"rate_per_qtl": 4892, "variety": "JS 20-34 / JS 95-60"},
-    "Wheat": {"rate_per_qtl": 2450, "variety": "GW 322 / HI 8759 Sharbati"},
-    "Gram": {"rate_per_qtl": 5440, "variety": "JG 14 / JG 16"},
-    "Corn": {"rate_per_qtl": 2225, "variety": "DeKalb / Pioneer"},
-    "Mustard": {"rate_per_qtl": 5650, "variety": "Pusa Bold"},
-    "Cotton": {"rate_per_qtl": 7121, "variety": "Bt Cotton RCH 659"},
-}
+IRRIGATION_TYPES = [
+    "Rainfed Only (Barani)",
+    "Limited Irrigation (2-3 times)",
+    "Full Irrigation (Tubewell/Canal)",
+    "Drip/Sprinkler Modern System",
+]
 
 
 class YieldPredictorService:
-    def __init__(self, model_path: str = MODEL_PATH):
-        self.model_path = model_path
-        self.model = None
-        self.feature_cols = []
-        self.r2_score = None
-        self.mae = None
-        self._load_model()
+    """Random Forest regressor, exported to ONNX so the server does not need scikit-learn."""
 
-    def _load_model(self):
-        """Loads trained Random Forest yield model from disk."""
-        if not os.path.exists(self.model_path):
-            logger.warning(f"Yield model artifact not found at {self.model_path}")
-            return
+    def __init__(self):
+        with open(META_PATH, encoding="utf-8") as f:
+            meta = json.load(f)["yield"]
+        self.feature_cols = meta["feature_cols"]
+        self.r2_score = meta["r2_score"]
+        self.mae = meta["mae"]
+        self.model = ort.InferenceSession(MODEL_PATH, providers=["CPUExecutionProvider"])
 
-        try:
-            artifact = joblib.load(self.model_path)
-            self.model = artifact["model"]
-            self.feature_cols = artifact["feature_cols"]
-            self.r2_score = artifact.get("r2_score", 0.96)
-            self.mae = artifact.get("mae", 1.0)
-            logger.info(f"✅ Yield Predictor Loaded (R2: {self.r2_score}, MAE: {self.mae} q/acre)")
-        except Exception as e:
-            logger.error(f"Error loading yield model: {e}")
-            self.model = None
+    def _per_acre(self, crop, soil_type, irrigation_types, n, p, k, ph, rainfall):
+        rows = np.zeros((len(irrigation_types), len(self.feature_cols)), dtype=np.float32)
+        index = {c: i for i, c in enumerate(self.feature_cols)}
+        for row, irrigation in zip(rows, irrigation_types):
+            for col, v in (("nitrogen", n), ("phosphorus", p), ("potassium", k), ("soil_ph", ph), ("rainfall_mm", rainfall)):
+                row[index[col]] = v
+            for col in (f"crop_{crop}", f"soil_type_{soil_type}", f"irrigation_type_{irrigation}"):
+                if col in index:
+                    row[index[col]] = 1.0
+        return [round(max(2.0, float(v)), 2) for v in self.model.run(None, {"input": rows})[0].ravel()]
 
     def predict(
         self,
@@ -79,91 +79,46 @@ class YieldPredictorService:
         elif "cotton" in crop.lower() or "kapas" in crop.lower():
             clean_crop = "Cotton"
 
-        if clean_crop not in MSP_RATES:
+        if clean_crop not in MSP:
             clean_crop = "Soybean"
 
-        # Construct one-hot test vector
-        test_dict = {
-            "nitrogen": nitrogen,
-            "phosphorus": phosphorus,
-            "potassium": potassium,
-            "soil_ph": soil_ph,
-            "rainfall_mm": rainfall_mm,
-        }
-
-        # Handle one-hot encoded categories
-        if self.model and self.feature_cols:
-            row_dict = {col: 0.0 for col in self.feature_cols}
-            row_dict["nitrogen"] = nitrogen
-            row_dict["phosphorus"] = phosphorus
-            row_dict["potassium"] = potassium
-            row_dict["soil_ph"] = soil_ph
-            row_dict["rainfall_mm"] = rainfall_mm
-
-            # Set one-hot true indicators
-            crop_col = f"crop_{clean_crop}"
-            soil_col = f"soil_type_{soil_type}"
-            irr_col = f"irrigation_type_{irrigation_type}"
-
-            if crop_col in row_dict:
-                row_dict[crop_col] = 1.0
-            if soil_col in row_dict:
-                row_dict[soil_col] = 1.0
-            if irr_col in row_dict:
-                row_dict[irr_col] = 1.0
-
-            input_df = pd.DataFrame([row_dict])[self.feature_cols]
-            pred_yield_per_acre = float(self.model.predict(input_df)[0])
-        else:
-            # Deterministic agronomic baseline fallback
-            baseline = {
-                "Soybean": 9.5,
-                "Wheat": 22.0,
-                "Gram": 8.5,
-                "Corn": 24.0,
-                "Mustard": 7.5,
-                "Cotton": 10.0
-            }.get(clean_crop, 10.0)
-            pred_yield_per_acre = baseline
+        scenarios = self._per_acre(
+            clean_crop, soil_type, [*IRRIGATION_TYPES, irrigation_type],
+            nitrogen, phosphorus, potassium, soil_ph, rainfall_mm,
+        )
+        pred_yield_per_acre = scenarios.pop()
 
         # Round and bound
-        pred_yield_per_acre = round(max(2.0, pred_yield_per_acre), 2)
         total_production = round(pred_yield_per_acre * land_area_acres, 2)
         min_expected = round(max(1.5, pred_yield_per_acre * 0.88), 2)
         max_expected = round(pred_yield_per_acre * 1.14, 2)
 
         # Revenue estimation
-        rate_info = MSP_RATES.get(clean_crop, {"rate_per_qtl": 4500, "variety": "Standard"})
-        rate = rate_info["rate_per_qtl"]
+        rate = MSP[clean_crop]["rate"]
         expected_revenue = round(total_production * rate)
         min_revenue = round(min_expected * land_area_acres * rate)
         max_revenue = round(max_expected * land_area_acres * rate)
 
-        # Limiting factor agronomic audit
-        limiting_factors = []
-        recommendations = []
-
-        if clean_crop == "Wheat" and nitrogen < 100:
-            limiting_factors.append("Nitrogen level is below the recommended 120 kg/ha for wheat.")
-            recommendations.append("Top-dress 25-30 kg Urea per acre at first irrigation (CRI stage, 21 days).")
-
-        if clean_crop in ["Soybean", "Gram"] and phosphorus < 45:
-            limiting_factors.append("Phosphorus is low; legume root nodule nitrogen fixation will be impaired.")
-            recommendations.append("Apply 50 kg DAP or 100 kg Single Super Phosphate (SSP) at sowing.")
-
+        # Soil and water notes, as (Hindi, English). Nutrient limits follow Soil Health Card ratings.
+        notes = []
+        if clean_crop in ("Soybean", "Gram") and phosphorus < 10:
+            notes.append(("फास्फोरस कम है, जो दलहन की जड़ ग्रंथियों के लिए जरूरी है। बुवाई पर 100 किलो SSP प्रति एकड़ दें।",
+                          "Phosphorus is low, and legume root nodules need it. Give 100 kg SSP per acre at sowing."))
+        if clean_crop not in ("Soybean", "Gram") and nitrogen < 280:
+            notes.append(("नाइट्रोजन कम श्रेणी में है (280 से नीचे)। यूरिया एक बार में न देकर 2-3 हिस्सों में दें।",
+                          "Nitrogen rates low (under 280). Split urea into 2-3 doses instead of one."))
         if soil_ph > 8.0:
-            limiting_factors.append(f"Soil is alkaline (pH {soil_ph}), which locks up Zinc and Iron.")
-            recommendations.append("Apply 10 kg Zinc Sulfate 21% per acre with organic manure (FYM).")
-        elif soil_ph < 6.5:
-            limiting_factors.append(f"Soil is acidic (pH {soil_ph}).")
-            recommendations.append("Apply agricultural lime (calcium carbonate) before monsoon plowing.")
-
+            notes.append((f"मिट्टी क्षारीय है (pH {soil_ph}), जिससे जिंक और आयरन कम मिलते हैं। गोबर खाद के साथ 10 किलो जिंक सल्फेट प्रति एकड़ दें।",
+                          f"Soil is alkaline (pH {soil_ph}), which locks up zinc and iron. Add 10 kg zinc sulphate per acre with farmyard manure."))
+        elif soil_ph < 6.0:
+            notes.append((f"मिट्टी अम्लीय है (pH {soil_ph})। मिट्टी जांच के अनुसार बुवाई से पहले चूना डालें।",
+                          f"Soil is acidic (pH {soil_ph}). Apply lime before sowing, at the rate your soil test gives."))
         if "Rainfed" in irrigation_type:
-            limiting_factors.append("Crops rely solely on rainfall; dry spells during flowering can reduce yield by 30%.")
-            recommendations.append("Adopt broad bed furrow (BBF) or ridge-and-furrow planting for moisture conservation.")
-
-        if not recommendations:
-            recommendations.append("Soil nutrients and irrigation are in optimal balance. Follow standard KVK weeding & pest scouting.")
+            notes.append(("फसल केवल बारिश पर निर्भर है। नमी बचाने के लिए चौड़ी क्यारी-नाली (BBF) पद्धति से बोएं।",
+                          "The crop depends on rain alone. Sow on broad beds and furrows (BBF) to hold moisture."))
+        if not notes:
+            notes.append(("मिट्टी और सिंचाई में कोई बड़ी कमी नहीं दिखी। समय पर निराई और कीट निगरानी जारी रखें।",
+                          "No major soil or water gap shows up. Keep weeding on time and scouting for pests."))
 
         return {
             "crop": clean_crop,
@@ -186,14 +141,17 @@ class YieldPredictorService:
                     "min": min_revenue,
                     "max": max_revenue
                 },
-                "benchmark_variety": rate_info["variety"]
+                "msp_season": MSP[clean_crop]["season"]
             },
-            "limiting_factors": limiting_factors,
-            "recommendations": recommendations,
+            "recommendations_hi": [n[0] for n in notes],
+            "recommendations": [n[1] for n in notes],
+            "irrigation_scenarios": [
+                {"irrigation_type": t, "yield_per_acre": y} for t, y in zip(IRRIGATION_TYPES, scenarios)
+            ],
             "model_metadata": {
                 "model_type": "RandomForestRegressor",
-                "accuracy_r2": self.r2_score or 0.964,
-                "mae_quintals": self.mae or 1.06,
+                "accuracy_r2": self.r2_score,
+                "mae_quintals": self.mae,
                 "is_active": self.model is not None
             }
         }

@@ -1,271 +1,183 @@
-import os
-import time
+"""
+Crop Doctor image analysis. Uses the best method that is available:
+
+1. cnn      - a trained PyTorch checkpoint (backend/data/models/disease_model.pth), local use only
+2. vision   - Google Gemini, when LLM_PROVIDER=gemini and LLM_API_KEY are set
+3. colour   - measures green, yellow and brown leaf area from the pixels and names the
+              disease that pattern most often means for the chosen crop
+
+Method 3 is a screening aid, not a trained classifier, so it never reports a confidence score.
+"""
+import io
+import logging
 import math
-from typing import Dict, Any, Tuple, Optional
-from PIL import Image
+import os
+from typing import Any, Dict, Optional
+
+import numpy as np
+from PIL import Image, ImageFilter
 
 from app.core.config import settings
-from app.services.disease_knowledge import DISEASE_KNOWLEDGE, DEFAULT_DISEASE_INFO
+from app.services import llm
+from app.services.disease_knowledge import DEFAULT_DISEASE_INFO, DISEASE_KNOWLEDGE
+from app.services.disease_knowledge_en import DEFAULT_DISEASE_INFO_EN, DISEASE_KNOWLEDGE_EN
+from app.services.image_utils import hsv, open_rgb, sharpness
 
-try:
-    import torch
-    import torch.nn as nn
-    from torchvision import models, transforms
-    TORCH_AVAILABLE = True
-except ImportError:
-    TORCH_AVAILABLE = False
+logger = logging.getLogger(__name__)
 
-try:
-    import cv2
-    import numpy as np
-    CV2_AVAILABLE = True
-except ImportError:
-    CV2_AVAILABLE = False
+CROPS = ["Soybean", "Wheat", "Chickpea", "Tomato", "Potato"]
+MIN_LEAF_SHARE = 0.12
+HEALTHY_BELOW = 0.10
 
-DISEASE_CLASSES = list(DISEASE_KNOWLEDGE.keys())
+# crop -> (mostly yellow, mostly brown or dark, healthy)
+COLOUR_RULES = {
+    "Soybean": ("Soybean___Yellow_Mosaic_Virus", "Soybean___Rust", "Soybean___Healthy"),
+    "Wheat": ("Wheat___Yellow_Rust", "Wheat___Brown_Rust", "Wheat___Healthy"),
+    "Chickpea": ("Chickpea___Ascochyta_Blight", "Chickpea___Ascochyta_Blight", "Chickpea___Healthy"),
+    "Tomato": ("Tomato___Early_blight", "Tomato___Early_blight", "Tomato___healthy"),
+    "Potato": ("Potato___Late_blight", "Potato___Late_blight", "Potato___healthy"),
+}
+
 
 class DiseaseDetectionService:
     def __init__(self):
+        self.classes = list(DISEASE_KNOWLEDGE.keys())
         self.model = None
-        self.device = None
-        self.is_loaded = False
-        self.classes = DISEASE_CLASSES
-        self._initialize_model()
+        self._load_cnn()
 
-    def _initialize_model(self):
-        """Attempt to load real PyTorch model weights if available on disk."""
-        possible_paths = [
-            settings.DISEASE_MODEL_PATH,
-            "./checkpoints/efficientnet_b0_disease_v1.pth",
-            os.path.join(os.path.dirname(__file__), "..", "..", "data", "models", "disease_model.pth"),
-        ]
+    @property
+    def method(self) -> str:
+        if self.model is not None:
+            return "cnn"
+        if settings.llm_enabled and settings.LLM_PROVIDER == "gemini":
+            return "vision"
+        return "colour"
 
-        checkpoint_path = None
-        for p in possible_paths:
-            if os.path.exists(p):
-                checkpoint_path = p
-                break
+    def _load_cnn(self):
+        if not os.path.exists(settings.DISEASE_MODEL_PATH):
+            return
+        try:
+            import torch
+            from torchvision import models
+            model = models.mobilenet_v2(weights=None)
+            model.classifier[1] = torch.nn.Linear(model.last_channel, len(self.classes))
+            ckpt = torch.load(settings.DISEASE_MODEL_PATH, map_location="cpu", weights_only=True)
+            model.load_state_dict(ckpt.get("model_state_dict", ckpt))
+            self.model = model.eval()
+            logger.info("Loaded leaf disease CNN")
+        except Exception as e:
+            logger.warning("Could not load the leaf disease CNN: %s", e)
 
-        if TORCH_AVAILABLE and checkpoint_path:
-            try:
-                self.device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-                # Load backbone
-                model = models.mobilenet_v2(weights=None)
-                num_classes = len(self.classes)
-                model.classifier[1] = nn.Linear(model.last_channel, num_classes)
-                
-                # Load state dict
-                checkpoint = torch.load(checkpoint_path, map_location=self.device)
-                if isinstance(checkpoint, dict) and 'model_state_dict' in checkpoint:
-                    model.load_state_dict(checkpoint['model_state_dict'])
-                else:
-                    model.load_state_dict(checkpoint)
-                    
-                model.to(self.device)
-                model.eval()
-                self.model = model
-                self.is_loaded = True
-                print(f"✅ Loaded Crop Disease Detection Model from {checkpoint_path}")
-            except Exception as e:
-                print(f"⚠️ Could not load disease model: {e}")
-                self.is_loaded = False
+    # -- result builders ---------------------------------------------------
+    @staticmethod
+    def _rejected(hi: str, en: str, blur: Optional[float] = None) -> Dict[str, Any]:
+        return {"status": "REJECTED", "message": en, "message_hi": hi, "health_status": "Uncertain", "blur_score": blur}
+
+    @staticmethod
+    def _result(key: Optional[str], crop: str, method: str, confidence: Optional[float] = None, **extra) -> Dict[str, Any]:
+        known = key in DISEASE_KNOWLEDGE
+        info = DISEASE_KNOWLEDGE[key] if known else DEFAULT_DISEASE_INFO
+        symptoms, organic, chemical, prevention = DISEASE_KNOWLEDGE_EN[key] if known else DEFAULT_DISEASE_INFO_EN
+        return {
+            "status": "SUCCESS" if known else "UNCERTAIN",
+            "message": "Analysis complete.",
+            "crop": info["crop"] if known else crop,
+            "disease_key": key if known else None,
+            "disease_name_hi": info["name_hi"], "disease_name_en": info["name_en"],
+            "health_status": "Uncertain" if not known else "Healthy" if "healthy" in key.lower() else "Unhealthy",
+            "method": method, "confidence": confidence,
+            "symptoms": info["symptoms"], "symptoms_en": symptoms,
+            "organic_treatment": info["organic_treatment"], "organic_treatment_en": organic,
+            "chemical_treatment": info["chemical_treatment"], "chemical_treatment_en": chemical,
+            "prevention": info["prevention"], "prevention_en": prevention,
+            **extra,
+        }
+
+    # -- analysis ----------------------------------------------------------
+    @staticmethod
+    def measure_leaf(img: Image.Image) -> Dict[str, float]:
+        """Share of the photo that is leaf, and how the leaf splits into green, yellow and brown."""
+        small = img.copy()
+        small.thumbnail((256, 256))
+        h, s, v = hsv(small)
+        coloured = (s > 0.18) & (v > 0.12)
+        green = coloured & (h >= 62) & (h < 170)
+        yellow = coloured & (h >= 40) & (h < 62) & (v > 0.42)
+        brown = coloured & (h >= 12) & (h < 40) & (v < 0.80)
+        plant = green | yellow
+        # Dead tissue is often grey, purple or near black. Count it only where leaf surrounds it.
+        near = np.asarray(
+            Image.fromarray((plant * 255).astype(np.uint8)).filter(ImageFilter.BoxBlur(9)), dtype=np.float32
+        ) / 255
+        dark = ~plant & ~brown & (v < 0.62) & (near > 0.5)
+        brown = (brown & (near > 0.3)) | dark
+        leaf = green | yellow | brown
+        n = int(leaf.sum())
+        if n == 0 or green.sum() + yellow.sum() == 0:
+            return {"leaf_share": 0.0, "green": 0.0, "yellow": 0.0, "brown": 0.0}
+        return {
+            "leaf_share": round(n / leaf.size, 3), "green": round(float(green.sum()) / n, 3),
+            "yellow": round(float(yellow.sum()) / n, 3), "brown": round(float(brown.sum()) / n, 3),
+        }
+
+    async def analyze(self, data: bytes, crop_hint: Optional[str] = None) -> Dict[str, Any]:
+        try:
+            img = open_rgb(data)
+        except Exception:
+            return self._rejected("यह फोटो खुल नहीं रही है। दूसरी JPG या PNG फोटो चुनें।", "This photo could not be opened. Choose another JPG or PNG.")
+        if min(img.size) < 100:
+            return self._rejected("फोटो बहुत छोटी है। पास से नई फोटो लें।", "The photo is too small. Take a new one from closer.")
+        blur = round(sharpness(img), 1)
+        if blur < settings.BLUR_THRESHOLD:
+            return self._rejected("फोटो धुंधली है। पत्ती पर फोकस करके दिन की रोशनी में फिर से लें।", "The photo is blurred. Focus on the leaf and retake it in daylight.", blur)
+        crop = next((c for c in CROPS if c.lower() == (crop_hint or "").strip().lower()), "Soybean")
+
+        leaf = self.measure_leaf(img)
+        extra = {"blur_score": blur, "leaf_analysis": leaf}
+        if leaf["leaf_share"] < MIN_LEAF_SHARE:
+            return self._rejected("फोटो में पत्ती साफ नहीं दिख रही। एक पत्ती को पास से लेकर फोटो खींचें।", "No clear leaf in this photo. Fill the frame with one leaf and try again.", blur)
+
+        if self.model is not None:
+            return self._run_cnn(img, crop, extra)
+        if self.method == "vision":
+            answer = await self._ask_gemini(img, crop)
+            if answer:
+                key = answer.get("diagnosis")
+                return self._result(key if key in self.classes else None, crop, "vision",
+                                    certainty=answer.get("certainty"), **extra)
+        return self._screen_by_colour(leaf, crop, extra)
+
+    def _screen_by_colour(self, leaf: Dict[str, float], crop: str, extra: Dict[str, Any]) -> Dict[str, Any]:
+        yellow_key, brown_key, healthy_key = COLOUR_RULES[crop]
+        if leaf["yellow"] + leaf["brown"] < HEALTHY_BELOW:
+            key = healthy_key
         else:
-            self.is_loaded = False
+            key = yellow_key if leaf["yellow"] >= leaf["brown"] else brown_key
+        return self._result(key, crop, "colour", **extra)
 
-    def check_image_quality(self, image_path: str) -> Tuple[bool, float, str]:
-        """Validate resolution, readability, and blur using Laplacian variance."""
-        try:
-            with Image.open(image_path) as img:
-                w, h = img.size
-                if w < 60 or h < 60:
-                    return False, 0.0, f"Image resolution too low ({w}x{h}px). Minimum required is 60x60px."
-        except Exception as e:
-            return False, 0.0, f"Invalid or corrupt image file: {str(e)}"
+    def _run_cnn(self, img: Image.Image, crop: str, extra: Dict[str, Any]) -> Dict[str, Any]:
+        import torch
+        x = np.asarray(img.resize((224, 224)), dtype=np.float32) / 255
+        x = (x - np.array([0.485, 0.456, 0.406], np.float32)) / np.array([0.229, 0.224, 0.225], np.float32)
+        with torch.no_grad():
+            probs = torch.softmax(self.model(torch.from_numpy(x.transpose(2, 0, 1))[None]), 1)[0].numpy()
+        conf = float(probs.max())
+        entropy = float(-sum(p * math.log(p + 1e-10) for p in probs))
+        sure = conf >= settings.CONFIDENCE_THRESHOLD and entropy <= settings.ENTROPY_THRESHOLD
+        return self._result(self.classes[int(probs.argmax())] if sure else None, crop, "cnn", conf, entropy=entropy, **extra)
 
-        blur_score = 160.0
-        if CV2_AVAILABLE:
-            try:
-                img_cv = cv2.imread(image_path)
-                if img_cv is not None:
-                    gray = cv2.cvtColor(img_cv, cv2.COLOR_BGR2GRAY)
-                    blur_score = float(cv2.Laplacian(gray, cv2.CV_64F).var())
-                    if blur_score < settings.BLUR_THRESHOLD:
-                        return False, blur_score, f"Image is too blurry (blur index: {blur_score:.1f} < {settings.BLUR_THRESHOLD}). Please focus clearly on the plant leaf."
-            except Exception:
-                pass
+    async def _ask_gemini(self, img: Image.Image, crop: str) -> Optional[Dict[str, Any]]:
+        buf = io.BytesIO()
+        small = img.copy()
+        small.thumbnail((768, 768))
+        small.save(buf, "JPEG", quality=85)
+        options = [c for c in self.classes if c.startswith(crop)]
+        return await llm.vision_json(
+            f"This should be a {crop} leaf from a farm in Madhya Pradesh, India. Pick the one option that fits what "
+            f"you see, or \"Unknown\" if it is another plant, not a leaf, or fits none of them.\nOptions: {options}\n"
+            'Reply as JSON: {"diagnosis": "<option or Unknown>", "certainty": "low|medium|high"}',
+            buf.getvalue(),
+        )
 
-        return True, blur_score, "Image passed quality inspection."
-
-    def analyze(self, image_path: str, crop_hint: Optional[str] = None) -> Dict[str, Any]:
-        """
-        Execute disease detection analysis adhering strictly to safety specifications:
-        1. Validate quality / blur
-        2. If real model loaded -> Execute PyTorch inference + threshold
-        3. If model not loaded & DEMO_MODE=true -> Return realistic marked demo output
-        4. If model not loaded & DEMO_MODE=false -> Return MODEL_NOT_CONFIGURED (zero fabrication)
-        """
-        # 1. Quality Check
-        is_valid, blur_score, quality_msg = self.check_image_quality(image_path)
-        if not is_valid:
-            return {
-                "status": "REJECTED",
-                "message": quality_msg,
-                "blur_score": blur_score,
-                "crop": None,
-                "disease_name_hi": None,
-                "disease_name_en": None,
-                "health_status": "Uncertain",
-                "confidence": None,
-                "entropy": None,
-                "symptoms": None,
-                "organic_treatment": [],
-                "chemical_treatment": [],
-                "prevention": [],
-                "is_demo": False
-            }
-
-        # 2. Genuine PyTorch Inference if Model is Available
-        if self.is_loaded and TORCH_AVAILABLE and self.model:
-            return self._run_pytorch_inference(image_path, blur_score)
-
-        # 3. Demo Simulation Mode (for UI & viva presentations)
-        if settings.DEMO_MODE:
-            return self._run_demo_simulation(image_path, blur_score, crop_hint)
-
-        # 4. Strict Zero-Fabrication Fallback
-        return {
-            "status": "MODEL_NOT_CONFIGURED",
-            "message": (
-                "AI Disease Model is not yet configured on this machine. "
-                "Train the model using KrishiMitra_AI_Final.ipynb in Colab or "
-                "set DEMO_MODE=true in backend/.env to preview the interface."
-            ),
-            "blur_score": blur_score,
-            "crop": None,
-            "disease_name_hi": None,
-            "disease_name_en": None,
-            "health_status": "Uncertain",
-            "confidence": None,
-            "entropy": None,
-            "symptoms": None,
-            "organic_treatment": [],
-            "chemical_treatment": [],
-            "prevention": [],
-            "is_demo": False
-        }
-
-    def _run_pytorch_inference(self, image_path: str, blur_score: float) -> Dict[str, Any]:
-        """Real PyTorch forward pass."""
-        try:
-            transform = transforms.Compose([
-                transforms.Resize((224, 224)),
-                transforms.ToTensor(),
-                transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
-            ])
-
-            img = Image.open(image_path).convert('RGB')
-            tensor = transform(img).unsqueeze(0).to(self.device)
-
-            with torch.no_grad():
-                output = self.model(tensor)
-                probs = torch.softmax(output, dim=1)[0]
-                confidence = float(probs.max())
-                pred_idx = int(probs.argmax())
-                entropy = float(-torch.sum(probs * torch.log(probs + 1e-10)))
-
-            # Threshold check
-            if confidence < settings.CONFIDENCE_THRESHOLD or entropy > settings.ENTROPY_THRESHOLD:
-                return {
-                    "status": "UNCERTAIN",
-                    "message": (
-                        f"AI diagnosis confidence ({confidence:.1%}) is below certainty threshold ({settings.CONFIDENCE_THRESHOLD:.1%}). "
-                        f"This may be an unsupported crop or ambiguous leaf pattern. Please consult an agricultural expert."
-                    ),
-                    "blur_score": blur_score,
-                    "crop": "Uncertain",
-                    "disease_name_hi": "अनिश्चित निदान (Uncertain)",
-                    "disease_name_en": "Uncertain / Out-of-Distribution",
-                    "health_status": "Uncertain",
-                    "confidence": confidence,
-                    "entropy": entropy,
-                    "symptoms": "पत्ती पर स्पष्ट रोग लक्षण पहचान में नहीं आ रहे हैं।",
-                    "organic_treatment": DEFAULT_DISEASE_INFO["organic_treatment"],
-                    "chemical_treatment": DEFAULT_DISEASE_INFO["chemical_treatment"],
-                    "prevention": DEFAULT_DISEASE_INFO["prevention"],
-                    "is_demo": False
-                }
-
-            # Map predicted class
-            predicted_class = self.classes[pred_idx]
-            info = DISEASE_KNOWLEDGE.get(predicted_class, DEFAULT_DISEASE_INFO)
-            is_healthy = "healthy" in predicted_class.lower()
-
-            return {
-                "status": "SUCCESS",
-                "message": "AI Crop Doctor diagnosis completed successfully.",
-                "blur_score": blur_score,
-                "crop": info["crop"],
-                "disease_name_hi": info["name_hi"],
-                "disease_name_en": info["name_en"],
-                "health_status": "Healthy" if is_healthy else "Unhealthy",
-                "confidence": confidence,
-                "entropy": entropy,
-                "symptoms": info["symptoms"],
-                "organic_treatment": info["organic_treatment"],
-                "chemical_treatment": info["chemical_treatment"],
-                "prevention": info["prevention"],
-                "is_demo": False
-            }
-        except Exception as e:
-            return {
-                "status": "ERROR",
-                "message": f"Inference execution error: {str(e)}",
-                "blur_score": blur_score,
-                "crop": None,
-                "disease_name_hi": None,
-                "disease_name_en": None,
-                "health_status": "Uncertain",
-                "confidence": None,
-                "entropy": None,
-                "symptoms": None,
-                "organic_treatment": [],
-                "chemical_treatment": [],
-                "prevention": [],
-                "is_demo": False
-            }
-
-    def _run_demo_simulation(self, image_path: str, blur_score: float, crop_hint: Optional[str] = None) -> Dict[str, Any]:
-        """Realistic simulated inference for testing when running without GPU/weights."""
-        # Determine disease based on crop hint or default to Soybean Yellow Mosaic Virus
-        target_key = "Soybean___Yellow_Mosaic_Virus"
-        if crop_hint:
-            ch = crop_hint.lower()
-            if "wheat" in ch or "gehu" in ch:
-                target_key = "Wheat___Brown_Rust"
-            elif "chickpea" in ch or "chana" in ch:
-                target_key = "Chickpea___Ascochyta_Blight"
-            elif "tomato" in ch:
-                target_key = "Tomato___Early_blight"
-            elif "potato" in ch:
-                target_key = "Potato___Late_blight"
-
-        info = DISEASE_KNOWLEDGE.get(target_key, DEFAULT_DISEASE_INFO)
-
-        return {
-            "status": "SUCCESS",
-            "message": "⚠️ DEMO SIMULATION MODE: Showing realistic diagnostic preview for evaluation.",
-            "blur_score": blur_score,
-            "crop": info["crop"],
-            "disease_name_hi": info["name_hi"],
-            "disease_name_en": info["name_en"],
-            "health_status": "Unhealthy",
-            "confidence": 0.964,
-            "entropy": 0.22,
-            "symptoms": info["symptoms"],
-            "organic_treatment": info["organic_treatment"],
-            "chemical_treatment": info["chemical_treatment"],
-            "prevention": info["prevention"],
-            "is_demo": True
-        }
 
 disease_detector = DiseaseDetectionService()

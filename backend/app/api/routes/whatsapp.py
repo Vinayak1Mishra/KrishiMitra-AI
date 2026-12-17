@@ -15,7 +15,7 @@ router = APIRouter(prefix="/whatsapp", tags=["Meta WhatsApp Cloud API"])
 
 class WhatsAppSimulateRequest(BaseModel):
     phone_number: str = Field(default="+919826012345", description="Simulated farmer WhatsApp phone number")
-    message: str = Field(default="सोयाबीन में पत्तियों पर पीलापन आ रहा है, क्या उपाय करें?", description="Farmer WhatsApp query")
+    message: str = Field(max_length=1000, default="सोयाबीन में पत्तियों पर पीलापन आ रहा है, क्या उपाय करें?", description="Farmer WhatsApp query")
 
 
 @router.get("/webhook")
@@ -89,7 +89,8 @@ async def simulate_whatsapp_chat(req: WhatsAppSimulateRequest):
     """
     result = await whatsapp_service.process_inbound_message(
         sender_phone=req.phone_number,
-        message_text=req.message
+        message_text=req.message,
+        simulate=True
     )
     return {
         "status": "simulated_success",
@@ -97,7 +98,7 @@ async def simulate_whatsapp_chat(req: WhatsAppSimulateRequest):
         "inbound_query": result["query"],
         "whatsapp_reply": result["reply"],
         "farm_memory_used": result["farm_memory_used"],
-        "mode": "Simulation / Meta Cloud API Ready"
+        "mode": "simulation"
     }
 
 
@@ -106,8 +107,6 @@ def get_whatsapp_status():
     """Returns WhatsApp Business Cloud API integration status."""
     return {
         "is_live_connected": whatsapp_service.is_live,
-        "phone_number_id": settings.WHATSAPP_PHONE_NUMBER_ID or "NOT_CONFIGURED (Demo Active)",
-        "verify_token": settings.WHATSAPP_VERIFY_TOKEN or "krishimitra-webhook-secret-token",
         "demo_mode": settings.DEMO_MODE,
         "webhook_url": "https://<your-domain>/api/whatsapp/webhook",
         "capabilities": [

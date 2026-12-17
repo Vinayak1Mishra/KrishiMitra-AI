@@ -22,7 +22,7 @@ router = APIRouter(prefix="/farms", tags=["Personal Farm Management & Memory"])
 async def create_farm(farm_data: FarmCreate, current_user: dict = Depends(get_current_user), db = Depends(get_database)):
     """Create a new farm record in the farmer's personal farm memory."""
     now = datetime.utcnow()
-    farm_doc = farm_data.dict()
+    farm_doc = farm_data.model_dump()
     farm_doc.update({
         "user_id": current_user["id"],
         "created_at": now,
@@ -68,7 +68,7 @@ async def update_farm(
     db = Depends(get_database)
 ):
     """Update farm specifications (area, soil, irrigation)."""
-    update_fields = {k: v for k, v in update_data.dict().items() if v is not None}
+    update_fields = {k: v for k, v in update_data.model_dump().items() if v is not None}
     update_fields["updated_at"] = datetime.utcnow()
 
     res = None
@@ -101,7 +101,7 @@ async def save_soil_profile(
     await get_farm(farm_id, current_user, db)
 
     now = datetime.utcnow()
-    soil_doc = soil_data.dict()
+    soil_doc = soil_data.model_dump()
     soil_doc["farm_id"] = farm_id
     soil_doc["user_id"] = current_user["id"]
     soil_doc["created_at"] = now
@@ -146,7 +146,7 @@ async def add_crop_to_farm(
     await get_farm(farm_id, current_user, db)
 
     now = datetime.utcnow()
-    crop_doc = crop_data.dict()
+    crop_doc = crop_data.model_dump()
     crop_doc.update({
         "farm_id": farm_id,
         "user_id": current_user["id"],

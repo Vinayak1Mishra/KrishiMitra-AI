@@ -4,12 +4,13 @@ Provides contextual chat with Personal Farm Memory & Agricultural RAG
 """
 
 from datetime import datetime
-from typing import Optional, List, Dict, Any
+from typing import Literal, Optional, List, Dict, Any
 from fastapi import APIRouter, Depends, Query, HTTPException, status
 from pydantic import BaseModel, Field
 
 from app.core.database import database
 from app.core.security import get_current_user_optional
+from app.services.farm_memory import load_farm_memory
 from app.services.ai_assistant import ai_assistant_service
 
 router = APIRouter(prefix="/assistant", tags=["AI Farming Assistant"])
@@ -17,7 +18,7 @@ router = APIRouter(prefix="/assistant", tags=["AI Farming Assistant"])
 
 class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=1000, description="Farmer message or agricultural question")
-    lang: str = Field(default="hi", description="Language preference: 'hi' or 'en'")
+    lang: Literal["hi", "en"] = Field(default="hi", description="Language preference: 'hi' or 'en'")
     session_id: Optional[str] = Field(default="default-session", description="Client session identifier")
     farm_id: Optional[str] = Field(default=None, description="Optional farm ID for contextual scoping")
 
@@ -48,80 +49,24 @@ async def chat_with_assistant(
         )
 
     db = database.db
-    if db is None:
-        await database.connect()
-        db = database.db
-    farm_memory = None
+    farm_memory = await load_farm_memory(db, current_user)
+    user_id_ref = current_user["id"] if current_user else "anonymous"
 
-    # Retrieve personal farm memory if authenticated or demo user
-    if current_user:
-        user_id = str(current_user.get("_id", current_user.get("id", "")))
-        
-        # 1. Fetch user's primary farm
-        farm = await db.farms.find_one({"farmer_id": user_id})
-        farm_id = str(farm.get("_id", farm.get("id", ""))) if farm else None
-        
-        # 2. Fetch active crops and soil data
-        crops_list = []
-        soil_dict = {}
-        if farm_id:
-            crops_cursor = db.crops.find({"farm_id": farm_id})
-            crops = await crops_cursor.to_list(length=10)
-            crops_list = [c.get("crop_name", "") for c in crops if c.get("crop_name")]
+    # The last few turns let an LLM follow "and how much per acre?" style questions
+    past = await db.assistant_conversations.find(
+        {"user_id": user_id_ref, "session_id": request.session_id}
+    ).sort("created_at", -1).limit(3).to_list(length=3)
+    history = []
+    for turn in reversed(past):
+        history += [{"role": "user", "text": turn["user_message"]}, {"role": "assistant", "text": turn["ai_reply"]}]
 
-            soil = await db.soils.find_one({"farm_id": farm_id})
-            if soil:
-                soil_dict = {
-                    "nitrogen": soil.get("nitrogen", 260),
-                    "phosphorus": soil.get("phosphorus", 22),
-                    "potassium": soil.get("potassium", 310),
-                    "soil_ph": soil.get("soil_ph", 7.2)
-                }
-
-        # 3. Fetch latest disease diagnosis
-        latest_diag = await db.disease_diagnoses.find_one(
-            {"farmer_id": user_id},
-            sort=[("created_at", -1)]
-        )
-
-        farm_memory = {
-            "farmer_name": current_user.get("name", "किसान मित्र"),
-            "village": current_user.get("village", farm.get("location_village", "Sanwer") if farm else "Sanwer"),
-            "district": current_user.get("district", farm.get("location_district", "Indore") if farm else "Indore"),
-            "land_acres": current_user.get("land_area_acres", farm.get("total_land_area", 4.5) if farm else 4.5),
-            "soil_type": current_user.get("soil_type", farm.get("soil_type", "काली मिट्टी") if farm else "काली मिट्टी"),
-            "active_crops": crops_list or ["Soybean (JS 20-34)", "Wheat (GW 322)"],
-            "soil_npk": soil_dict or {"nitrogen": 260, "phosphorus": 22, "potassium": 310, "soil_ph": 7.3},
-            "recent_disease": {
-                "disease_name": latest_diag.get("disease_name_hi", latest_diag.get("disease_name", "None")),
-                "health_status": latest_diag.get("health_status", "Healthy")
-            } if latest_diag else None
-        }
-    else:
-        # Default Malwa demo profile for unauthenticated exploratory use
-        farm_memory = {
-            "farmer_name": "रामेश पटेल",
-            "village": "सांवेर",
-            "district": "इंदौर",
-            "land_acres": 4.5,
-            "soil_type": "गहरी काली कपास मिट्टी (Deep Black Cotton Soil)",
-            "active_crops": ["सोयाबीन (JS 20-34)", "गेहूं (GW 322)"],
-            "soil_npk": {"nitrogen": 260, "phosphorus": 22, "potassium": 310, "soil_ph": 7.3},
-            "recent_disease": None
-        }
-
-    # Generate contextualized AI reply
     result = await ai_assistant_service.chat(
-        message=request.message,
-        user_info=current_user,
-        farm_memory=farm_memory,
-        lang=request.lang
+        message=clean_msg, farm_memory=farm_memory, history=history, lang=request.lang
     )
 
     created_iso = datetime.utcnow().isoformat()
 
     # Save to conversations log
-    user_id_ref = str(current_user.get("_id", current_user.get("id", ""))) if current_user else "anonymous"
     if db is not None:
         try:
             await db.assistant_conversations.insert_one({
@@ -155,21 +100,9 @@ async def get_chat_history(
 ):
     """Fetches recent conversation turns for the user or active session."""
     db = database.db
-    if db is None:
-        await database.connect()
-        db = database.db
-    if not db:
-        return {"session_id": session_id, "count": 0, "messages": []}
-
-    query = {}
-    if current_user:
-        user_id = str(current_user.get("_id", current_user.get("id", "")))
-        query = {"$or": [{"user_id": user_id}, {"session_id": session_id}]}
-    else:
-        query = {"session_id": session_id}
-
-    cursor = db.assistant_conversations.find(query).sort("created_at", 1).limit(limit)
-    records = await cursor.to_list(length=limit)
+    query = {"session_id": session_id, "user_id": current_user["id"] if current_user else "anonymous"}
+    records = await db.assistant_conversations.find(query).sort("created_at", -1).limit(limit).to_list(length=limit)
+    records.reverse()
 
     messages = []
     for r in records:
@@ -195,11 +128,7 @@ async def clear_chat_history(
 ):
     """Clears conversation history for the current session."""
     db = database.db
-    query = {"session_id": session_id}
-    if current_user:
-        user_id = str(current_user.get("_id", current_user.get("id", "")))
-        query = {"$or": [{"user_id": user_id}, {"session_id": session_id}]}
-
+    query = {"session_id": session_id, "user_id": current_user["id"] if current_user else "anonymous"}
     res = await db.assistant_conversations.delete_many(query)
     return {"message": "Chat history cleared", "deleted_count": getattr(res, "deleted_count", 1)}
 

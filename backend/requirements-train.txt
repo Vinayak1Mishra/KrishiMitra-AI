@@ -1,0 +1,6 @@
+# Only for retraining the models and exporting them to ONNX (scripts/export_onnx.py)
+scikit-learn>=1.5
+pandas>=2.2
+joblib>=1.4
+skl2onnx>=1.17
+ultralytics>=8.3

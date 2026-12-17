@@ -1,78 +1,41 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { api, getToken, getUser, removeToken, removeUser } from '../services/api';
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { api, session } from '../services/api.js';
 
-const AuthContext = createContext();
+const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [user, setUserState] = useState(() => getUser());
-  const [loading, setLoading] = useState(true);
-  const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [authMode, setAuthMode] = useState('login'); // 'login' | 'register'
+  const [user, setUser] = useState(null);
+  const [checking, setChecking] = useState(() => !!session.token());
+  const [authMode, setAuthMode] = useState(null); // null | 'login' | 'register'
 
   useEffect(() => {
-    async function verifyAuth() {
-      const token = getToken();
-      if (token) {
-        try {
-          const profile = await api.getProfile();
-          setUserState(profile);
-        } catch (err) {
-          console.warn('Session expired or invalid token:', err);
-          api.logout();
-          setUserState(null);
-        }
-      }
-      setLoading(false);
-    }
-    verifyAuth();
+    if (!session.token()) return;
+    api.getProfile()
+      .then(setUser)
+      // Sign out only when the server rejects the token, not when the network is down
+      .catch((err) => { if (err.status === 401) session.clear(); })
+      .finally(() => setChecking(false));
   }, []);
 
-  const login = async (credentials) => {
-    const res = await api.login(credentials);
-    setUserState(res.user);
-    setAuthModalOpen(false);
-    return res;
-  };
+  const value = useMemo(() => {
+    const start = (res) => {
+      session.save(res.access_token);
+      setUser(res.user);
+      setAuthMode(null);
+    };
+    return {
+      user, checking, authMode,
+      openAuth: setAuthMode,
+      closeAuth: () => setAuthMode(null),
+      login: async (data) => start(await api.login(data)),
+      register: async (data) => start(await api.register(data)),
+      loginDemo: async () => start(await api.loginDemo()),
+      logout: () => { session.clear(); setUser(null); },
+      refresh: async () => setUser(await api.getProfile()),
+    };
+  }, [user, checking, authMode]);
 
-  const register = async (userData) => {
-    const res = await api.register(userData);
-    setUserState(res.user);
-    setAuthModalOpen(false);
-    return res;
-  };
-
-  const logout = () => {
-    api.logout();
-    setUserState(null);
-  };
-
-  const openAuth = (mode = 'login') => {
-    setAuthMode(mode);
-    setAuthModalOpen(true);
-  };
-
-  const closeAuth = () => {
-    setAuthModalOpen(false);
-  };
-
-  return (
-    <AuthContext.Provider
-      value={{
-        user,
-        isAuthenticated: !!user,
-        loading,
-        login,
-        register,
-        logout,
-        authModalOpen,
-        authMode,
-        openAuth,
-        closeAuth,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export const useAuth = () => useContext(AuthContext);

@@ -10,9 +10,11 @@ import os
 import re
 from typing import List, Dict, Any, Optional
 
+from app.core.config import DATA_DIR
+
 logger = logging.getLogger(__name__)
 
-KB_PATH = os.path.join(os.path.dirname(__file__), "..", "..", "data", "knowledge", "agri_kb.json")
+KB_PATH = os.path.join(DATA_DIR, "knowledge", "agri_kb.json")
 
 
 class AgriRAGService:
@@ -36,6 +38,14 @@ class AgriRAGService:
         except Exception as e:
             logger.error(f"Error loading RAG knowledge base: {e}")
             self.documents = []
+
+    # Words that appear in almost every question and say nothing about its topic
+    STOPWORDS = set(
+        "में की के का को है हैं से और क्या कब कैसे करें करे कर ने पर लिए मेरे मेरी मेरा हो रहा रही रहे आ या तो भी यह वह कितना कितनी "
+        "चाहिए सबसे अच्छा बताओ बताइए कौन कहाँ होता होती the is are my in of to for and how what when do does should with on "
+        "it can much be this that which best need give me tell about today".split()
+    )
+    MIN_SCORE = 3.0
 
     HINDI_INFLECTIONS = {
         "चने": "चना",
@@ -64,7 +74,7 @@ class AgriRAGService:
         tokens = []
         for raw in clean.split():
             w = raw.strip()
-            if len(w) > 1:
+            if len(w) > 1 and w not in self.STOPWORDS:
                 tokens.append(w)
                 if w in self.HINDI_INFLECTIONS:
                     tokens.append(self.HINDI_INFLECTIONS[w])
@@ -101,14 +111,16 @@ class AgriRAGService:
             # Keyword match bonus
             keyword_bonus = 0
             for kw in doc.get("keywords", []):
-                if kw.lower() in query.lower():
+                kw = kw.lower()
+                # Short English keywords must match a whole word: "cri" is not in "cricket"
+                if re.search(rf"\b{re.escape(kw)}\b", query.lower()) if kw.isascii() and len(kw) < 5 else kw in query.lower():
                     keyword_bonus += 3.0
 
             # Token overlap score
             overlap = query_tokens.intersection(doc_tokens)
             score = len(overlap) * 1.5 + keyword_bonus
 
-            if score > 0:
+            if score >= self.MIN_SCORE:
                 scored_docs.append({
                     "score": round(score, 2),
                     "id": doc.get("id"),
@@ -119,6 +131,8 @@ class AgriRAGService:
                     "content_en": doc.get("content_en"),
                     "dos_hi": doc.get("dos_hi", []),
                     "donts_hi": doc.get("donts_hi", []),
+                    "dos_en": doc.get("dos_en", []),
+                    "donts_en": doc.get("donts_en", []),
                     "kvk_recommendation": doc.get("kvk_recommendation", "ICAR Verified SOP")
                 })
 

@@ -3,6 +3,7 @@ KrishiMitra AI - Voice Assistant API Routes
 Handles audio upload, transcription, and voice-based AI queries
 """
 
+import os
 from datetime import datetime
 from typing import Optional, Dict, Any
 from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException, status
@@ -11,6 +12,7 @@ from pydantic import BaseModel
 from app.core.database import database
 from app.core.security import get_current_user_optional
 from app.services.voice_service import voice_service, SUPPORTED_AUDIO_TYPES, MAX_AUDIO_BYTES
+from app.services.farm_memory import load_farm_memory
 from app.services.ai_assistant import ai_assistant_service
 
 router = APIRouter(prefix="/voice", tags=["Voice Assistant"])
@@ -63,14 +65,16 @@ async def transcribe_audio(
     saved_path = await voice_service.save_audio(audio_bytes, file.filename or "recording.wav")
 
     # Transcribe
-    result = await voice_service.transcribe(saved_path, language=language)
+    try:
+        result = await voice_service.transcribe(saved_path, language=language)
+    finally:
+        os.remove(saved_path)
 
     # Log to database
     db = database.db
     user_id = str(current_user.get("_id", current_user.get("id", ""))) if current_user else "anonymous"
     await db.voice_logs.insert_one({
         "user_id": user_id,
-        "audio_path": saved_path,
         "language": language,
         "transcription": result.get("text", ""),
         "method": result.get("method", "unknown"),
@@ -115,7 +119,10 @@ async def voice_chat(
 
     # Save and transcribe
     saved_path = await voice_service.save_audio(audio_bytes, file.filename or "voice_chat.wav")
-    transcription = await voice_service.transcribe(saved_path, language=language)
+    try:
+        transcription = await voice_service.transcribe(saved_path, language=language)
+    finally:
+        os.remove(saved_path)
 
     text = transcription.get("text", "").strip()
 
@@ -136,48 +143,7 @@ async def voice_chat(
             created_at=datetime.utcnow().isoformat()
         )
 
-    # Build farm memory context (same logic as assistant route)
-    farm_memory = None
-    if current_user:
-        db = database.db
-        user_id = str(current_user.get("_id", current_user.get("id", "")))
-        farm = await db.farms.find_one({"farmer_id": user_id})
-        crops_list = []
-        soil_dict = {}
-        if farm:
-            farm_id = str(farm.get("_id", farm.get("id", "")))
-            crops_cursor = db.crops.find({"farm_id": farm_id})
-            crops = await crops_cursor.to_list(length=10)
-            crops_list = [c.get("crop_name", "") for c in crops if c.get("crop_name")]
-            soil = await db.soils.find_one({"farm_id": farm_id})
-            if soil:
-                soil_dict = {
-                    "nitrogen": soil.get("nitrogen", 260),
-                    "phosphorus": soil.get("phosphorus", 22),
-                    "potassium": soil.get("potassium", 310),
-                    "soil_ph": soil.get("soil_ph", 7.2)
-                }
-        farm_memory = {
-            "farmer_name": current_user.get("name", "किसान मित्र"),
-            "village": current_user.get("village", "Sanwer"),
-            "district": current_user.get("district", "Indore"),
-            "land_acres": current_user.get("land_area_acres", 4.5),
-            "soil_type": current_user.get("soil_type", "काली मिट्टी"),
-            "active_crops": crops_list or ["Soybean", "Wheat"],
-            "soil_npk": soil_dict or {"nitrogen": 260, "phosphorus": 22, "potassium": 310, "soil_ph": 7.3},
-            "recent_disease": None
-        }
-    else:
-        farm_memory = {
-            "farmer_name": "किसान भाई",
-            "village": "सांवेर",
-            "district": "इंदौर",
-            "land_acres": 4.5,
-            "soil_type": "गहरी काली कपास मिट्टी",
-            "active_crops": ["सोयाबीन", "गेहूं"],
-            "soil_npk": {"nitrogen": 260, "phosphorus": 22, "potassium": 310, "soil_ph": 7.3},
-            "recent_disease": None
-        }
+    farm_memory = await load_farm_memory(database.db, current_user)
 
     # Get AI response
     ai_result = await ai_assistant_service.chat(

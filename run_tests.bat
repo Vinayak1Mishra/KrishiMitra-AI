@@ -1,6 +1,6 @@
 @echo off
 echo ===============================================================================
-echo  🌾 KrishiMitra AI - Master End-to-End Verification Test
+echo  🌾 KrishiMitra AI - API tests
 echo ===============================================================================
 echo.
 
@@ -15,7 +15,7 @@ if %ERRORLEVEL% EQU 0 (
 )
 
 echo Using Python: %PYTHON_CMD%
-%PYTHON_CMD% backend\scripts\test_master_e2e.py
+%PYTHON_CMD% -m pytest backend/tests
 
 echo.
 pause

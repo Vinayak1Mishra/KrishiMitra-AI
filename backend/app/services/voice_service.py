@@ -6,13 +6,14 @@ Handles audio transcription and Text-to-Speech generation
 import io
 import logging
 import os
+import tempfile
 import uuid
 from datetime import datetime
 from typing import Dict, Any, Optional
 
 logger = logging.getLogger(__name__)
 
-UPLOAD_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "data", "uploads", "voice"))
+UPLOAD_DIR = os.path.join(tempfile.gettempdir(), "krishimitra-voice")
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 SUPPORTED_AUDIO_TYPES = {
@@ -57,7 +58,7 @@ class VoiceService:
     async def save_audio(self, audio_bytes: bytes, filename: str) -> str:
         """Save uploaded audio file and return the saved path."""
         timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
-        safe_name = f"{timestamp}_{uuid.uuid4().hex[:8]}_{filename}"
+        safe_name = f"{timestamp}_{uuid.uuid4().hex[:8]}{os.path.splitext(filename)[1][:6]}"
         saved_path = os.path.join(UPLOAD_DIR, safe_name)
         with open(saved_path, "wb") as f:
             f.write(audio_bytes)
